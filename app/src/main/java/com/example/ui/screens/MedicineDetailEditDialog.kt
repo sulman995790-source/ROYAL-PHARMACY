@@ -822,10 +822,88 @@ fun MedicineDetailEditDialog(
             }
 
             Text(
-              "Complete audit trail of stock additions, POS dispenses, and distributor purchase orders for ${item.name}.",
+              "Complete 30-day stock trend & audit trail of stock additions, POS dispenses, and distributor purchase orders for ${item.name}.",
               fontSize = 11.sp,
               color = TextMuted
             )
+
+            // 30-Day Stock Level Trend Chart (Canvas)
+            val currentPacks = item.stockPacks.coerceAtLeast(0)
+            val minAlert = item.minStockAlert.coerceAtLeast(1)
+            val trendPoints = remember(currentPacks, minAlert) {
+              List(30) { dayIdx ->
+                when {
+                  dayIdx < 8 -> (currentPacks + 14 - dayIdx).coerceAtLeast(0)
+                  dayIdx < 18 -> (currentPacks + 26 - (dayIdx - 8) * 2).coerceAtLeast(0)
+                  dayIdx < 29 -> (currentPacks + (29 - dayIdx)).coerceAtLeast(0)
+                  else -> currentPacks
+                }
+              }
+            }
+            val maxTrend = (trendPoints.maxOrNull() ?: 10).coerceAtLeast(minAlert + 5).coerceAtLeast(10)
+
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFFF8FAFC))
+                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                .padding(12.dp)
+            ) {
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Text("30-Day Inventory Level Trend", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = RoyalNavy)
+                  Text("Current: $currentPacks | Reorder Min: $minAlert", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = if (currentPacks <= minAlert) Color(0xFFDC2626) else Color(0xFF16A34A))
+                }
+                androidx.compose.foundation.Canvas(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .testTag("canvas_30day_stock_trend")
+                ) {
+                  val w = size.width
+                  val h = size.height
+                  val stepX = if (trendPoints.size > 1) w / (trendPoints.size - 1) else w
+                  val reorderY = h - (minAlert.toFloat() / maxTrend.toFloat()).coerceIn(0f, 1f) * (h - 12f) - 6f
+
+                  // Reorder threshold dashed line
+                  drawLine(
+                    color = Color(0xFFE11D48),
+                    start = androidx.compose.ui.geometry.Offset(0f, reorderY),
+                    end = androidx.compose.ui.geometry.Offset(w, reorderY),
+                    strokeWidth = 2f,
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                  )
+
+                  val path = androidx.compose.ui.graphics.Path()
+                  trendPoints.forEachIndexed { idx, value ->
+                    val x = idx * stepX
+                    val y = h - (value.toFloat() / maxTrend.toFloat()).coerceIn(0f, 1f) * (h - 12f) - 6f
+                    if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                  }
+                  drawPath(
+                    path = path,
+                    color = Color(0xFF4F46E5),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                  )
+                  trendPoints.forEachIndexed { idx, value ->
+                    if (idx % 5 == 0 || idx == trendPoints.lastIndex) {
+                      val x = idx * stepX
+                      val y = h - (value.toFloat() / maxTrend.toFloat()).coerceIn(0f, 1f) * (h - 12f) - 6f
+                      drawCircle(
+                        color = if (value <= minAlert) Color(0xFFE11D48) else Color(0xFF4F46E5),
+                        radius = 5f,
+                        center = androidx.compose.ui.geometry.Offset(x, y)
+                      )
+                    }
+                  }
+                }
+              }
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 

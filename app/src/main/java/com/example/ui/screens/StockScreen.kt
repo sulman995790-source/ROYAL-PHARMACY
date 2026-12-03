@@ -472,7 +472,12 @@ fun StockScreen(
               onEditReorderLevel = { medicineToEditReorder = med },
               onGenerateQrBatch = { medicineForQrBatch = med },
               onPrintThermalBarcode = { medicineForThermalBarcode = med },
-              onEditMedicineDetails = { medicineToEditDetails = med }
+              onEditMedicineDetails = { medicineToEditDetails = med },
+              onQuickReorder = {
+                val reorderQty = ((med.minStockAlert * 3) - med.stockPacks).coerceAtLeast(15)
+                viewModel.addMedicineToCart(med, qty = reorderQty, isReturn = false)
+                Toast.makeText(context, "Reorder: Added $reorderQty packs of ${med.name} to Distributor Cart!", Toast.LENGTH_SHORT).show()
+              }
             )
           }
 
@@ -1021,7 +1026,8 @@ fun StockItemCard(
   onEditReorderLevel: () -> Unit,
   onGenerateQrBatch: () -> Unit,
   onPrintThermalBarcode: () -> Unit = {},
-  onEditMedicineDetails: () -> Unit = {}
+  onEditMedicineDetails: () -> Unit = {},
+  onQuickReorder: () -> Unit = {}
 ) {
   val initials = item.name.take(2).uppercase()
   val isInStock = item.stockPacks > 0
@@ -1140,15 +1146,16 @@ fun StockItemCard(
             Box(
               modifier = Modifier
                 .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFFFEF2F2))
-                .border(1.dp, Color(0xFFF87171), RoundedCornerShape(4.dp))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+                .background(Color(0xFFDC2626))
+                .clickable { onQuickReorder() }
+                .padding(horizontal = 7.dp, vertical = 2.dp)
+                .testTag("btn_quick_reorder_${item.id}")
             ) {
               Text(
-                text = "⚠️ REORDER (Stock ${item.stockPacks} ≤ Min ${item.minStockAlert})",
+                text = "🛒 Reorder Now (${item.stockPacks} ≤ ${item.minStockAlert})",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFB91C1C)
+                color = Color.White
               )
             }
           }

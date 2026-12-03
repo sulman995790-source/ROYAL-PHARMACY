@@ -300,7 +300,7 @@ class DrugInteractionService {
     "rosuvas" to listOf("rosuvastatin")
   )
 
-  private fun matchesSaltToken(salt: String, rulePart: String): Boolean {
+  internal fun matchesSaltToken(salt: String, rulePart: String): Boolean {
     val s = salt.trim().lowercase()
     val r = rulePart.trim().lowercase()
     if (s.isBlank() || r.isBlank()) return false
