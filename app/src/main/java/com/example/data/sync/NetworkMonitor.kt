@@ -81,4 +81,10 @@ class NetworkMonitor(private val context: Context) {
       else -> "Connected"
     }
   }
+
+  fun unregister() {
+    runCatching {
+      connectivityManager.unregisterNetworkCallback(networkCallback)
+    }
+  }
 }

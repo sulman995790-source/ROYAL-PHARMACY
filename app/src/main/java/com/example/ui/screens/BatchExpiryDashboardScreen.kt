@@ -609,9 +609,9 @@ fun BatchExpiryDashboardScreen(
     }
 
     // Return Receipt Note Preview Dialog
-    if (receiptDialogBatch != null && receiptGeneratedFile != null) {
-      val bItem = receiptDialogBatch!!
-      val file = receiptGeneratedFile!!
+    val bItem = receiptDialogBatch
+    val file = receiptGeneratedFile
+    if (bItem != null && file != null) {
       AlertDialog(
         onDismissRequest = {
           receiptDialogBatch = null

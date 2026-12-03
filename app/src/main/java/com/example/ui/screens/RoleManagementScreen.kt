@@ -662,9 +662,9 @@ fun RoleManagementScreen(
   }
 
   // Edit Staff Permissions Dialog
-  if (staffToChangePermission != null) {
-    val staff = staffToChangePermission!!
-    var selectedPerm by remember { mutableStateOf(staff.permission) }
+  val staff = staffToChangePermission
+  if (staff != null) {
+    var selectedPerm by remember(staff.id) { mutableStateOf(staff.permission) }
     val permOptions = listOf(
       "POS-only access",
       "Inventory & Billing access",

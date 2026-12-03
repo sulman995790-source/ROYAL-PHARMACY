@@ -73,6 +73,12 @@ interface PharmacyDao {
   @Query("SELECT * FROM customers ORDER BY balanceReceivable DESC, name ASC")
   fun getAllCustomers(): Flow<List<Customer>>
 
+  @Query("SELECT * FROM customers WHERE id = :id LIMIT 1")
+  suspend fun getCustomerById(id: Long): Customer?
+
+  @Query("SELECT * FROM medicines ORDER BY name ASC")
+  suspend fun getAllMedicinesList(): List<MedicineItem>
+
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertCustomer(customer: Customer): Long
 

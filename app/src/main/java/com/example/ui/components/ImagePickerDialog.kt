@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -10,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,6 +104,24 @@ fun ImagePickerDialog(
     }
   }
 
+  val launchCameraSafely = {
+    try {
+      cameraLauncher.launch(null)
+    } catch (_: Exception) {
+      Toast.makeText(context, "Camera unavailable on this device. Choose From Gallery instead.", Toast.LENGTH_SHORT).show()
+    }
+  }
+
+  val cameraPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission()
+  ) { granted ->
+    if (granted) {
+      launchCameraSafely()
+    } else {
+      Toast.makeText(context, "Camera permission is required to take a photo.", Toast.LENGTH_SHORT).show()
+    }
+  }
+
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -159,7 +180,13 @@ fun ImagePickerDialog(
         ) {
           // Take Photo
           Button(
-            onClick = { cameraLauncher.launch(null) },
+            onClick = {
+              if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                launchCameraSafely()
+              } else {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+              }
+            },
             shape = RoundedCornerShape(10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = RoyalNavy),
             modifier = Modifier.weight(1f).height(48.dp)

@@ -1,12 +1,15 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -154,6 +157,24 @@ fun PrescriptionScannerScreen(
     }
   }
 
+  val launchCameraSafely = {
+    try {
+      cameraLauncher.launch(null)
+    } catch (_: Exception) {
+      Toast.makeText(context, "Camera unavailable on this device. Use Pick Image instead.", Toast.LENGTH_SHORT).show()
+    }
+  }
+
+  val cameraPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission()
+  ) { granted ->
+    if (granted) {
+      launchCameraSafely()
+    } else {
+      Toast.makeText(context, "Camera permission is required to photograph prescriptions.", Toast.LENGTH_SHORT).show()
+    }
+  }
+
   // Do not auto-load sample presets on launch so user sees their actual photos
   // Sample presets can still be loaded on-demand by tapping the chips below
 
@@ -206,7 +227,7 @@ fun PrescriptionScannerScreen(
                 .background(Color(0xFFF59E0B))
                 .padding(horizontal = 5.dp, vertical = 1.5.dp)
             ) {
-              Text("Gemini 2.5 Flash", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+              Text("Gemini 4 Hydrogen", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black)
             }
           }
           Text("Multimodal Vision OCR & Google Search Grounding", color = Color(0xFFE2E8F0), fontSize = 11.sp)
@@ -246,7 +267,13 @@ fun PrescriptionScannerScreen(
               verticalAlignment = Alignment.CenterVertically
             ) {
               Button(
-                onClick = { cameraLauncher.launch(null) },
+                onClick = {
+                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    launchCameraSafely()
+                  } else {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                  }
+                },
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RoyalNavy),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -354,7 +381,7 @@ fun PrescriptionScannerScreen(
               CircularProgressIndicator(color = Color(0xFF6B21A8), modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
               Spacer(modifier = Modifier.width(14.dp))
               Column {
-                Text("Gemini 2.5 Flash Vision Analyzing Rx...", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF4C1D95))
+                Text("Gemini 4 Hydrogen Vision Analyzing Rx...", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF4C1D95))
                 Text("Reading doctor handwriting, recognizing salts & matching inventory...", fontSize = 11.sp, color = Color(0xFF6D28D9))
               }
             }
@@ -681,9 +708,10 @@ fun PrescriptionScannerScreen(
       }
     }
 
-    if (inAppSearchQuery != null) {
+    val activeSearchQuery = inAppSearchQuery
+    if (activeSearchQuery != null) {
       InAppSearchDialog(
-        initialQuery = inAppSearchQuery!!,
+        initialQuery = activeSearchQuery,
         title = inAppSearchTitle,
         onDismiss = { inAppSearchQuery = null }
       )

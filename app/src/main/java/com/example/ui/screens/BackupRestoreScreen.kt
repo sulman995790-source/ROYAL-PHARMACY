@@ -588,9 +588,9 @@ fun BackupRestoreScreen(
           }
 
           // Pre-Flight Metadata Inspector
-          if (parsedMetadata != null) {
+          val meta = parsedMetadata
+          if (meta != null) {
             item {
-              val meta = parsedMetadata!!
               Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),

@@ -192,6 +192,11 @@ class FirebaseSyncManager(
     _syncError.value = null
   }
 
+  fun cleanup() {
+    runCatching { auth.removeAuthStateListener(authStateListener) }
+    removeActiveListenersSync()
+  }
+
   private fun handleFirestoreError(
     error: Throwable,
     operationType: OperationType,
@@ -369,10 +374,12 @@ class FirebaseSyncManager(
     "PATIENT" -> "patients"
     "SUPPLIER" -> "suppliers"
     "DOCTOR" -> "doctors"
+    "CONFIG" -> "config"
     else -> "customers"
   }
 
   private fun resolveDocId(item: SyncQueueItem): String {
+    if (item.entityType == "CONFIG") return "business_settings"
     val cleanType = item.entityType.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
     val cleanId = item.entityId.coerceAtLeast(0L)
     return "${cleanType}_$cleanId".take(128)
@@ -398,6 +405,7 @@ class FirebaseSyncManager(
     val payload = when (item.entityType) {
       "MEDICINE" -> buildMedicinePayload(uid, item)
       "SALE" -> buildSalePayload(uid, item)
+      "CONFIG" -> buildConfigPayload(uid, item)
       else -> buildLedgerPayload(uid, item)
     }.toMutableMap()
 
@@ -408,6 +416,24 @@ class FirebaseSyncManager(
     } else {
       docRef.update(payload).await()
     }
+  }
+
+  private fun buildConfigPayload(uid: String, item: SyncQueueItem): Map<String, Any> {
+    val parsed = jsonToMap(item.payloadJson)
+    val map = mutableMapOf<String, Any>(
+      "userId" to uid,
+      "_lastUpdatedBy" to "ANDROID_APP"
+    )
+    (parsed["globalSafetyThreshold"] as? Number)?.toInt()?.let {
+      map["globalSafetyThreshold"] = it.coerceIn(0, 100_000)
+    }
+    (parsed["autoSyncEnabled"] as? Boolean)?.let {
+      map["autoSyncEnabled"] = it
+    }
+    (parsed["businessName"] as? String)?.let {
+      map["businessName"] = it.take(160)
+    }
+    return map
   }
 
   private suspend fun buildMedicinePayload(uid: String, item: SyncQueueItem): Map<String, Any> {

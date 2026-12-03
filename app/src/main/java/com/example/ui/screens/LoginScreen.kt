@@ -703,7 +703,8 @@ fun LoginScreen(
           }
         }
 
-        if (!googleAuthError.isNullOrBlank()) {
+        val errMsg = googleAuthError
+        if (!errMsg.isNullOrBlank()) {
           Spacer(modifier = Modifier.height(10.dp))
           Card(
             shape = RoundedCornerShape(8.dp),
@@ -712,7 +713,7 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
           ) {
             Text(
-              text = googleAuthError!!,
+              text = errMsg,
               fontSize = 11.5.sp,
               color = Color(0xFFB91C1C),
               modifier = Modifier.padding(10.dp)

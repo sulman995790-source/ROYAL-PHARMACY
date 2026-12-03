@@ -205,8 +205,12 @@ fun SupplierManagementScreen(
                     // Call button
                     OutlinedButton(
                       onClick = {
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${sup.phone}"))
-                        context.startActivity(intent)
+                        try {
+                          val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${sup.phone}"))
+                          context.startActivity(intent)
+                        } catch (_: Exception) {
+                          Toast.makeText(context, "Dialer unavailable on this device", Toast.LENGTH_SHORT).show()
+                        }
                       },
                       shape = RoundedCornerShape(8.dp),
                       modifier = Modifier.weight(1f).height(36.dp)
@@ -225,9 +229,13 @@ fun SupplierManagementScreen(
                         }
                         try {
                           context.startActivity(mapIntent)
-                        } catch (e: Exception) {
-                          val webMap = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(sup.address)}"))
-                          context.startActivity(webMap)
+                        } catch (_: Exception) {
+                          try {
+                            val webMap = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(sup.address)}"))
+                            context.startActivity(webMap)
+                          } catch (_: Exception) {
+                            Toast.makeText(context, "No Maps or browser app available", Toast.LENGTH_SHORT).show()
+                          }
                         }
                       },
                       shape = RoundedCornerShape(8.dp),

@@ -812,9 +812,8 @@ fun StockScreen(
     }
 
     // 8. Quick Edit Rack Location Dialog
-    if (medicineToEditRack != null) {
-      val med = medicineToEditRack!!
-      var updatedRack by remember { mutableStateOf(med.rackLocation) }
+    medicineToEditRack?.let { med ->
+      var updatedRack by remember(med.id) { mutableStateOf(med.rackLocation) }
       val rackPresets = listOf(
         "Rack A-1", "Rack A-2", "Rack A-3",
         "Rack B-1", "Rack B-2", "Rack B-3",
@@ -898,9 +897,8 @@ fun StockScreen(
     }
 
     // 8b. Quick Edit Reorder Threshold Dialog
-    if (medicineToEditReorder != null) {
-      val med = medicineToEditReorder!!
-      var updatedThresholdText by remember { mutableStateOf(med.minStockAlert.toString()) }
+    medicineToEditReorder?.let { med ->
+      var updatedThresholdText by remember(med.id) { mutableStateOf(med.minStockAlert.toString()) }
       val presetLevels = listOf(2, 5, 8, 10, 15, 20, 50, 100)
 
       AlertDialog(
@@ -961,8 +959,7 @@ fun StockScreen(
     }
 
     // 9. Delete / Reduce Stock Dialog
-    if (medicineToDelete != null) {
-      val med = medicineToDelete!!
+    medicineToDelete?.let { med ->
       DeleteStockDialog(
         item = med,
         onDismiss = { medicineToDelete = null },
@@ -978,16 +975,15 @@ fun StockScreen(
     }
 
     // 10. Generate QR Batch Printable Dialog Modal
-    if (medicineForQrBatch != null) {
+    medicineForQrBatch?.let { qrMed ->
       QrBatchModalDialog(
-        item = medicineForQrBatch!!,
+        item = qrMed,
         onDismiss = { medicineForQrBatch = null }
       )
     }
 
     // 11. Generate & Print Thermal Barcode Label Dialog (HSN Code)
-    if (medicineForThermalBarcode != null) {
-      val med = medicineForThermalBarcode!!
+    medicineForThermalBarcode?.let { med ->
       ThermalBarcodeLabelDialog(
         item = med,
         onDismiss = { medicineForThermalBarcode = null },
@@ -999,8 +995,7 @@ fun StockScreen(
     }
 
     // 12. Individual Medicine Edit/View Modal with BATCH DETAILS Section
-    if (medicineToEditDetails != null) {
-      val med = medicineToEditDetails!!
+    medicineToEditDetails?.let { med ->
       MedicineDetailEditDialog(
         item = med,
         onDismiss = { medicineToEditDetails = null },

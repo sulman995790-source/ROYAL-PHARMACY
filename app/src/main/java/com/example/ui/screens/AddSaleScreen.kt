@@ -1305,8 +1305,8 @@ fun SearchItemForBillingContent(
       }
     }
 
-    if (showQrDialogForMed != null) {
-      val med = showQrDialogForMed!!
+    val med = showQrDialogForMed
+    if (med != null) {
       val qrPayload = remember(med) { com.example.util.MedicineQrPayload.fromMedicine(med).toJsonString() }
       val qrBitmap = remember(med) { com.example.util.QrCodeGeneratorUtil.generateQrBitmap(qrPayload, 320) }
 

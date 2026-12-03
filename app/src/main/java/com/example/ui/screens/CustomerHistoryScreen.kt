@@ -120,13 +120,15 @@ fun CustomerHistoryScreen(
   val currentTargetPhone = selectedCustomer?.phone ?: selectedPatient?.contactNumber ?: ""
 
   // Invoices for this customer/patient
+  val activeCustomer = selectedCustomer
+  val activePatient = selectedPatient
   val customerInvoices = sales.filter { sale ->
-    if (selectedCustomer != null) {
-      sale.customerName.equals(selectedCustomer!!.name, ignoreCase = true) ||
-        (selectedCustomer!!.phone.isNotBlank() && sale.customerPhone == selectedCustomer!!.phone)
-    } else if (selectedPatient != null) {
-      sale.customerName.equals(selectedPatient!!.name, ignoreCase = true) ||
-        (selectedPatient!!.contactNumber.isNotBlank() && sale.customerPhone == selectedPatient!!.contactNumber)
+    if (activeCustomer != null) {
+      sale.customerName.equals(activeCustomer.name, ignoreCase = true) ||
+        (activeCustomer.phone.isNotBlank() && sale.customerPhone == activeCustomer.phone)
+    } else if (activePatient != null) {
+      sale.customerName.equals(activePatient.name, ignoreCase = true) ||
+        (activePatient.contactNumber.isNotBlank() && sale.customerPhone == activePatient.contactNumber)
     } else if (searchQuery.isNotBlank()) {
       sale.customerName.contains(searchQuery, ignoreCase = true) ||
         sale.customerPhone.contains(searchQuery)
@@ -296,8 +298,12 @@ fun CustomerHistoryScreen(
             if (phoneDisplay != "Mobile not registered") {
               IconButton(
                 onClick = {
-                  val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phoneDisplay"))
-                  context.startActivity(intent)
+                  try {
+                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phoneDisplay"))
+                    context.startActivity(intent)
+                  } catch (_: Exception) {
+                    Toast.makeText(context, "Dialer unavailable on this device", Toast.LENGTH_SHORT).show()
+                  }
                 },
                 modifier = Modifier
                   .size(34.dp)

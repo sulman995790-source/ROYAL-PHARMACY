@@ -704,9 +704,10 @@ fun CloudSyncScreen(
                         Text("Sign in with Google Account", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                       }
                     }
-                    if (!googleAuthError.isNullOrBlank()) {
+                    val authErrText = googleAuthError
+                    if (!authErrText.isNullOrBlank()) {
                       Text(
-                        text = googleAuthError!!,
+                        text = authErrText,
                         fontSize = 11.5.sp,
                         color = StatusRed,
                         fontWeight = FontWeight.Medium
@@ -719,7 +720,8 @@ fun CloudSyncScreen(
           }
         }
 
-        if (!firestoreSyncError.isNullOrBlank()) {
+        val syncErrText = firestoreSyncError
+        if (!syncErrText.isNullOrBlank()) {
           item {
             Card(
               shape = RoundedCornerShape(10.dp),
@@ -736,7 +738,7 @@ fun CloudSyncScreen(
                 Icon(Icons.Default.CloudOff, contentDescription = null, tint = StatusRed, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                  text = firestoreSyncError!!,
+                  text = syncErrText,
                   fontSize = 12.sp,
                   color = Color(0xFF991B1B),
                   fontWeight = FontWeight.Medium

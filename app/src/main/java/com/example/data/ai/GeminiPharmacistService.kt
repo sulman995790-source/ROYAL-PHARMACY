@@ -119,8 +119,8 @@ fun mapGeminiFreeTierError(e: Throwable): String {
 class GeminiPharmacistService {
 
   companion object {
-    const val PRIMARY_MODEL = "gemini-2.5-flash"
-    const val FAST_MODEL = "gemini-2.5-flash-lite"
+    const val PRIMARY_MODEL = FirebaseAiClient.PRIMARY_MODEL
+    const val FAST_MODEL = FirebaseAiClient.FAST_MODEL
     private const val TAG = "GeminiPharmacistSvc"
   }
 
@@ -133,14 +133,23 @@ class GeminiPharmacistService {
     Tone: Professional, clinical, concise, grounded in evidence.
   """.trimIndent()
 
+  private val chatSystemContent by lazy { content { text(systemPrompt) } }
+
   private val chatModel by lazy {
-    Firebase.ai.generativeModel(
+    FirebaseAiClient.createTextModel(
       modelName = PRIMARY_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.25f
-        topP = 0.95f
-      },
-      systemInstruction = content { text(systemPrompt) }
+      temperature = 0.25f,
+      topP = 0.95f,
+      systemInstruction = chatSystemContent
+    )
+  }
+
+  private val chatFallbackModel by lazy {
+    FirebaseAiClient.createTextModel(
+      modelName = FAST_MODEL,
+      temperature = 0.25f,
+      topP = 0.95f,
+      systemInstruction = chatSystemContent
     )
   }
 
@@ -169,13 +178,11 @@ class GeminiPharmacistService {
   )
 
   private val medicineEnrichmentModel by lazy {
-    Firebase.ai.generativeModel(
+    FirebaseAiClient.createJsonModel(
       modelName = FAST_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.1f
-        responseMimeType = "application/json"
-        responseSchema = medicineEnrichmentSchema
-      }
+      schema = medicineEnrichmentSchema,
+      temperature = 0.1f,
+      maxOutputTokens = 4096
     )
   }
 
@@ -199,13 +206,11 @@ class GeminiPharmacistService {
   )
 
   private val structuredCatalogModel by lazy {
-    Firebase.ai.generativeModel(
+    FirebaseAiClient.createJsonModel(
       modelName = FAST_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.15f
-        responseMimeType = "application/json"
-        responseSchema = brandProductSchema
-      }
+      schema = brandProductSchema,
+      temperature = 0.15f,
+      maxOutputTokens = 8192
     )
   }
 
@@ -226,10 +231,9 @@ class GeminiPharmacistService {
         Indian GST slab (0.0, 5.0, 12.0, or 18.0), realistic retail MRP in INR, and PTR (~75% of MRP).
       """.trimIndent()
 
-      val response = withTimeout(60_000L) {
-        medicineEnrichmentModel.generateContent(prompt)
+      val rawJson = withTimeout(FirebaseAiClient.FALLBACK_TIMEOUT_MS) {
+        FirebaseAiClient.collectStreamText(medicineEnrichmentModel, prompt)
       }
-      val rawJson = response.text?.trim().orEmpty()
       if (rawJson.isBlank()) {
         return@withContext Result.failure(IllegalStateException("Gemini returned an empty medicine profile"))
       }
@@ -293,10 +297,9 @@ class GeminiPharmacistService {
     """.trimIndent()
 
     try {
-      val response = withTimeout(60_000L) {
-        chatModel.generateContent(prompt)
+      val text = FirebaseAiClient.runWithFallback(chatModel, chatFallbackModel) { model ->
+        FirebaseAiClient.collectStreamText(model, prompt)
       }
-      val text = response.text?.trim().orEmpty()
       if (text.isBlank()) {
         Result.failure(IllegalStateException("Empty response from Firebase AI Logic"))
       } else {
@@ -353,10 +356,9 @@ class GeminiPharmacistService {
     }
 
     try {
-      val response = withTimeout(60_000L) {
-        chatModel.generateContent(fullPrompt)
+      val text = FirebaseAiClient.runWithFallback(chatModel, chatFallbackModel) { model ->
+        FirebaseAiClient.collectStreamText(model, fullPrompt)
       }
-      val text = response.text?.trim().orEmpty()
       if (text.isBlank()) {
         Result.failure(IllegalStateException("Firebase AI returned an empty response. Please retry."))
       } else {
@@ -390,10 +392,9 @@ class GeminiPharmacistService {
     """.trimIndent()
 
     try {
-      val response = withTimeout(60_000L) {
-        structuredCatalogModel.generateContent(prompt)
+      val raw = withTimeout(FirebaseAiClient.FALLBACK_TIMEOUT_MS) {
+        FirebaseAiClient.collectStreamText(structuredCatalogModel, prompt)
       }
-      val raw = response.text?.trim().orEmpty()
       val parsed = parseStructuredItems(raw, defaultBrand = brandName)
       if (parsed.isEmpty() && localList.isEmpty()) {
         Result.failure(IllegalStateException("No products returned for $brandName"))
@@ -422,10 +423,9 @@ class GeminiPharmacistService {
     """.trimIndent()
 
     try {
-      val response = withTimeout(60_000L) {
-        structuredCatalogModel.generateContent(prompt)
+      val raw = withTimeout(FirebaseAiClient.FALLBACK_TIMEOUT_MS) {
+        FirebaseAiClient.collectStreamText(structuredCatalogModel, prompt)
       }
-      val raw = response.text?.trim().orEmpty()
       val parsed = parseStructuredItems(raw, defaultBrand = "Indian Pharma")
       if (parsed.isEmpty()) {
         Result.failure(IllegalStateException("No bioequivalent substitutes found for $q"))

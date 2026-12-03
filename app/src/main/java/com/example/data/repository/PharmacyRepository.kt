@@ -189,6 +189,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
 
   suspend fun recordUdharCredit(customerId: Long, customerName: String, customerPhone: String, amount: Double, note: String, invoiceNo: String) {
     dao.addUdharToCustomer(customerId, amount)
+    val updatedBalance = dao.getCustomerById(customerId)?.balanceReceivable ?: amount
     val dateStr = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(Date())
     val txn = UdharTransaction(
       customerId = customerId,
@@ -197,7 +198,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
       date = dateStr,
       type = "CREDIT_GIVEN",
       amount = amount,
-      balanceAfter = 0.0,
+      balanceAfter = updatedBalance,
       note = note,
       invoiceNumber = invoiceNo
     )
@@ -208,6 +209,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
       put("customerName", customerName)
       put("type", "CREDIT_GIVEN")
       put("amount", amount)
+      put("balanceAfter", updatedBalance)
       put("date", dateStr)
       put("invoiceNumber", invoiceNo)
     }
@@ -216,6 +218,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
 
   suspend fun recordUdharPayment(customerId: Long, customerName: String, customerPhone: String, amount: Double, note: String) {
     dao.deductUdharFromCustomer(customerId, amount)
+    val updatedBalance = dao.getCustomerById(customerId)?.balanceReceivable ?: 0.0
     val dateStr = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(Date())
     val txn = UdharTransaction(
       customerId = customerId,
@@ -224,7 +227,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
       date = dateStr,
       type = "PAYMENT_RECEIVED",
       amount = amount,
-      balanceAfter = 0.0,
+      balanceAfter = updatedBalance,
       note = note
     )
     val txnId = dao.insertUdharTransaction(txn)
@@ -234,6 +237,7 @@ class PharmacyRepository(private val dao: PharmacyDao) {
       put("customerName", customerName)
       put("type", "PAYMENT_RECEIVED")
       put("amount", amount)
+      put("balanceAfter", updatedBalance)
       put("date", dateStr)
     }
     queueSync("UDHAR", txnId, "INSERT", json)
@@ -325,7 +329,10 @@ class PharmacyRepository(private val dao: PharmacyDao) {
     val id = dao.insertSale(sale)
     for ((medId, qty) in itemQuantities) {
       if (medId > 0 && qty > 0) {
-        dao.deductStock(medId, qty)
+        val updatedRows = dao.deductStock(medId, qty)
+        if (updatedRows > 0) {
+          queueSync("MEDICINE", medId, "UPDATE_STOCK", org.json.JSONObject().put("id", medId).put("deductedStock", qty).put("saleId", id))
+        }
       }
     }
     val json = org.json.JSONObject().apply {

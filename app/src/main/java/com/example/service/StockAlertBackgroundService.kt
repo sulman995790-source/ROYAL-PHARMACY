@@ -37,8 +37,9 @@ class StockAlertBackgroundService : Service() {
     try {
       val db = PharmacyDatabase.getDatabase(applicationContext, serviceScope)
       val dao = db.pharmacyDao()
-      networkMonitor = NetworkMonitor(applicationContext)
-      syncManager = FirebaseSyncManager(applicationContext, dao, networkMonitor!!, serviceScope)
+      val monitor = NetworkMonitor(applicationContext)
+      networkMonitor = monitor
+      syncManager = FirebaseSyncManager(applicationContext, dao, monitor, serviceScope)
 
       // 1. Observe critical low-stock medicines in Room database
       serviceScope.launch {
@@ -99,8 +100,6 @@ class StockAlertBackgroundService : Service() {
         serviceScope.launch {
           try {
             val db = PharmacyDatabase.getDatabase(applicationContext, serviceScope)
-            val list = db.pharmacyDao().getAllEssentialMedicines()
-            // Check all medicines
             daoCheckExpiringBatches(db.pharmacyDao())
           } catch (e: Exception) {
             Log.e(TAG, "Failed manual expiry check: ${e.message}")
@@ -116,9 +115,20 @@ class StockAlertBackgroundService : Service() {
 
   private suspend fun daoCheckExpiringBatches(dao: com.example.data.db.PharmacyDao) {
     try {
-      val meds = dao.getCriticalLowStockMedicinesList()
-      // Manual trigger for test or staff check
-      StockAlertNotificationService.sendTest30DayExpiryPushNotification(applicationContext)
+      val allMeds = dao.getAllMedicinesList()
+      val expiring30 = allMeds.mapNotNull { med ->
+        val days = calculateDaysToExpiry(med.expiryDate)
+        if (days <= 30 || med.isExpired) Pair(med, days) else null
+      }
+      if (expiring30.isNotEmpty()) {
+        StockAlertNotificationService.checkAndNotify30DayExpiry(
+          context = applicationContext,
+          expiringMedicines = expiring30,
+          forceAlert = true
+        )
+      } else {
+        StockAlertNotificationService.sendTest30DayExpiryPushNotification(applicationContext)
+      }
     } catch (e: Exception) {
       Log.e(TAG, "Error checking expiring batches: ${e.message}")
     }
@@ -127,6 +137,8 @@ class StockAlertBackgroundService : Service() {
   override fun onDestroy() {
     super.onDestroy()
     Log.i(TAG, "StockAlertBackgroundService stopped.")
+    syncManager?.cleanup()
+    networkMonitor?.unregister()
     serviceJob.cancel()
   }
 
@@ -141,31 +153,48 @@ class StockAlertBackgroundService : Service() {
         val clean = expiryDateStr.trim()
         if (clean.isBlank()) return 999
         val parts = clean.split("/", "-")
+        val cal = java.util.Calendar.getInstance().apply {
+          set(java.util.Calendar.DAY_OF_MONTH, 1)
+          set(java.util.Calendar.HOUR_OF_DAY, 23)
+          set(java.util.Calendar.MINUTE, 59)
+          set(java.util.Calendar.SECOND, 59)
+          set(java.util.Calendar.MILLISECOND, 0)
+        }
         if (parts.size == 2) {
-          val p0 = parts[0].toIntOrNull() ?: 12
-          val p1 = parts[1].toIntOrNull() ?: 2026
-          val month = if (p0 <= 12) p0 else p1
-          var year = if (p0 <= 12) p1 else p0
+          val p0 = parts[0].toIntOrNull() ?: return 999
+          val p1 = parts[1].toIntOrNull() ?: return 999
+          val month: Int
+          var year: Int
+          if (p0 > 12) {
+            // YYYY-MM format
+            year = p0
+            month = p1
+          } else {
+            // MM/YY or MM/YYYY format
+            month = p0
+            year = p1
+          }
           if (year < 100) year += 2000
-          val cal = java.util.Calendar.getInstance()
+          if (month !in 1..12) return 999
           cal.set(java.util.Calendar.YEAR, year)
-          cal.set(java.util.Calendar.MONTH, (month - 1).coerceIn(0, 11))
+          cal.set(java.util.Calendar.MONTH, month - 1)
           cal.set(java.util.Calendar.DAY_OF_MONTH, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
           val diffMs = cal.timeInMillis - System.currentTimeMillis()
-          return (diffMs / (1000 * 60 * 60 * 24)).toInt()
+          return (diffMs / (1000L * 60 * 60 * 24)).toInt()
         } else if (parts.size == 3) {
-          val p0 = parts[0].toIntOrNull() ?: 2026
-          val p1 = parts[1].toIntOrNull() ?: 12
-          val p2 = parts[2].toIntOrNull() ?: 1
+          val p0 = parts[0].toIntOrNull() ?: return 999
+          val p1 = parts[1].toIntOrNull() ?: return 999
+          val p2 = parts[2].toIntOrNull() ?: return 999
           val year = if (p0 > 1000) p0 else (if (p2 < 100) p2 + 2000 else p2)
           val month = p1
           val day = if (p0 > 1000) p2 else p0
-          val cal = java.util.Calendar.getInstance()
+          if (month !in 1..12) return 999
           cal.set(java.util.Calendar.YEAR, year)
-          cal.set(java.util.Calendar.MONTH, (month - 1).coerceIn(0, 11))
-          cal.set(java.util.Calendar.DAY_OF_MONTH, day.coerceIn(1, 31))
+          cal.set(java.util.Calendar.MONTH, month - 1)
+          val maxDay = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+          cal.set(java.util.Calendar.DAY_OF_MONTH, day.coerceIn(1, maxDay))
           val diffMs = cal.timeInMillis - System.currentTimeMillis()
-          return (diffMs / (1000 * 60 * 60 * 24)).toInt()
+          return (diffMs / (1000L * 60 * 60 * 24)).toInt()
         }
       } catch (_: Exception) {}
       return 999

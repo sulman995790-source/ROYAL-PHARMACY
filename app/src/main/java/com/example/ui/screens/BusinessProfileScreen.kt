@@ -888,12 +888,13 @@ fun BusinessProfileScreen(
       )
     }
 
-    if (staffForQrBadge != null) {
+    val qrStaff = staffForQrBadge
+    if (qrStaff != null) {
       StaffQrBadgeDialog(
-        staff = staffForQrBadge!!,
+        staff = qrStaff,
         pharmacyName = profile.businessName,
         onDismiss = { staffForQrBadge = null },
-        onSwitchSession = { viewModel.switchStaffSession(staffForQrBadge!!.id, context) }
+        onSwitchSession = { viewModel.switchStaffSession(qrStaff.id, context) }
       )
     }
   }

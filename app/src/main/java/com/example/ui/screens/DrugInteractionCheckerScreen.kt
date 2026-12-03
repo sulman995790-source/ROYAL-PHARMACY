@@ -515,8 +515,8 @@ fun DrugInteractionCheckerScreen(
         }
 
         // 4. Interaction Results Banner & Details
-        if (checkResult != null) {
-          val res = checkResult!!
+        val res = checkResult
+        if (res != null) {
           item {
             val (bannerBg, bannerBorder, bannerIcon, bannerTitle, bannerColor) = when (res.overallSeverity) {
               InteractionSeverity.SEVERE_CONTRAINDICATED -> listOf(

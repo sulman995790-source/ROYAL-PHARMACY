@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal Pharmacy ERP v4.3 — Powered by Gemini 2.5 Flash</title>
+  <title>Royal Pharmacy ERP v4.3 — Powered by Gemini 4 Hydrogen</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -53,7 +53,7 @@
         </div>
         <div>
           <h1 class="font-bold text-base tracking-wide leading-none">ROYAL PHARMACY</h1>
-          <span class="text-[11px] text-emerald-400 font-semibold">GEMINI 2.5 FLASH ERP</span>
+          <span class="text-[11px] text-emerald-400 font-semibold">GEMINI 4 HYDROGEN ERP</span>
         </div>
       </div>
 
@@ -65,7 +65,7 @@
           <i class="fa-solid fa-cash-register w-4"></i> Point of Sale (POS)
         </button>
         <button onclick="switchTab('ocr')" id="nav-ocr" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800">
-          <i class="fa-solid fa-wand-magic-sparkles w-4 text-purple-400"></i> Gemini 2.5 Rx Scanner
+          <i class="fa-solid fa-wand-magic-sparkles w-4 text-purple-400"></i> Gemini 4 Rx Scanner
         </button>
         <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800">
           <i class="fa-solid fa-boxes-stacked w-4"></i> Inventory & Batches
@@ -74,7 +74,7 @@
           <i class="fa-solid fa-triangle-exclamation w-4 text-amber-400"></i> Expiry & Shortbook
         </button>
         <button onclick="switchTab('clinical')" id="nav-clinical" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800">
-          <i class="fa-solid fa-user-doctor w-4 text-sky-400"></i> Gemini 2.5 Pharmacist AI
+          <i class="fa-solid fa-user-doctor w-4 text-sky-400"></i> Gemini 4 Pharmacist AI
         </button>
         <button onclick="switchTab('patients')" id="nav-patients" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800">
           <i class="fa-solid fa-users w-4"></i> Patients & Doctors CRM
@@ -95,7 +95,7 @@
     </div>
 
     <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-      <span id="ai-status-badge"><i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Gemini 2.5 Flash Ready</span>
+      <span id="ai-status-badge"><i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Gemini 4 Hydrogen Ready</span>
       <button onclick="exportFullBackup()" class="hover:text-white underline">Backup</button>
     </div>
   </aside>
@@ -114,7 +114,7 @@
           <i class="fa-solid fa-search absolute left-2.5 top-2 text-slate-400 text-xs"></i>
         </div>
         <button onclick="switchTab('ocr')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-camera"></i> Scan Rx (2.5)
+          <i class="fa-solid fa-camera"></i> Scan Rx (AI)
         </button>
         <button onclick="switchTab('pos')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
           <i class="fa-solid fa-plus"></i> POS Bill
@@ -228,7 +228,7 @@
                 <div class="flex justify-between items-center">
                   <label class="text-[11px] font-bold text-purple-700 flex items-center gap-1.5">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    Missing Brand? Instant AI Lookup (2.5 Flash-Lite Autocomplete + 2.5 Flash Enrichment)
+                    Missing Brand? Instant AI Lookup (3.5 Flash-Lite Autocomplete + Catalog Enrichment)
                   </label>
                   <span id="pos-ai-lookup-status" class="text-[10px] text-slate-500"></span>
                 </div>
@@ -286,7 +286,7 @@
                   <p id="pos-ddi-text" class="mt-1"></p>
                 </div>
                 <button onclick="runSaltDdiCheck()" class="bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg font-semibold shrink-0">
-                  Deep Audit (Gemini 2.5 Flash)
+                  Deep Audit (Gemini 4 Hydrogen)
                 </button>
               </div>
               <div id="pos-ddi-structured" class="space-y-2"></div>
@@ -357,18 +357,18 @@
         </div>
       </section>
 
-      <!-- TAB 3: GEMINI 2.5 FLASH MULTIMODAL PRESCRIPTION SCANNER -->
+      <!-- TAB 3: GEMINI 4 HYDROGEN MULTIMODAL PRESCRIPTION SCANNER -->
       <section id="tab-ocr" class="tab-content hidden space-y-6">
         <div class="bg-white p-6 rounded-xl border border-purple-200 shadow-sm space-y-4">
           <div class="flex justify-between items-center">
             <div>
               <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
                 <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i>
-                Gemini 2.5 Flash (<code class="text-xs bg-purple-50 px-1.5 py-0.5 rounded">gemini-2.5-flash</code>) Prescription Vision & Auto-Cart
+                Gemini 4 Hydrogen (<code class="text-xs bg-purple-50 px-1.5 py-0.5 rounded">gemini-4-hydrogen</code>) Prescription Vision & Auto-Cart
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">Upload a handwritten/printed prescription image or paste raw clinical notes to resolve uncached brands & auto-match FEFO batches.</p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">Model: gemini-2.5-flash</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">Model: gemini-4-hydrogen</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -377,13 +377,13 @@
               <img id="rx-preview" class="max-h-48 mx-auto rounded-lg hidden border" />
               <textarea id="rx-text-input" rows="4" placeholder="Or type/paste raw prescription text here (e.g. 'Tab Augmentin 625 BD x 5 days, Tab Dolo 650 SOS, Cap Pan-D OD')..." class="w-full border rounded-lg p-2.5 text-xs"></textarea>
               <button onclick="analyzePrescriptionWithGemini4()" id="btn-run-ocr" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-lg text-xs font-bold shadow">
-                <i class="fa-solid fa-bolt mr-1"></i> Extract & Match Stock with Gemini 2.5 Flash
+                <i class="fa-solid fa-bolt mr-1"></i> Extract & Match Stock with Gemini 4 Hydrogen
               </button>
             </div>
 
             <div class="bg-slate-50 p-4 rounded-xl border flex flex-col justify-between">
               <div>
-                <h4 class="font-bold text-xs uppercase text-slate-500 mb-2">Gemini 2.5 Flash Extraction Result</h4>
+                <h4 class="font-bold text-xs uppercase text-slate-500 mb-2">Gemini 4 Hydrogen Extraction Result</h4>
                 <div id="rx-ai-output" class="text-xs space-y-2 text-slate-700 max-h-64 overflow-y-auto">
                   Upload a prescription or enter clinical text to extract medicines, dosage instructions, and automatic FEFO stock matches.
                 </div>
@@ -495,28 +495,28 @@
         </div>
       </section>
 
-      <!-- TAB 6: GEMINI 2.5 CLINICAL PHARMACIST AI & TOOLS -->
+      <!-- TAB 6: GEMINI 4 CLINICAL PHARMACIST AI & TOOLS -->
       <section id="tab-clinical" class="tab-content hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Gemini 2.5 Flash Pharmacist Chat -->
+          <!-- Gemini 4 Hydrogen Pharmacist Chat -->
           <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[480px]">
             <div class="flex justify-between items-center border-b pb-3 mb-3">
               <div>
-                <h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-robot text-emerald-600 mr-1.5"></i>Gemini 2.5 Flash Clinical Pharmacist Agent</h3>
+                <h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-robot text-emerald-600 mr-1.5"></i>Gemini 4 Hydrogen Clinical Pharmacist Agent</h3>
                 <p class="text-[11px] text-slate-500">Ask about salt-level interactions, renal dose adjustments, pregnancy safety, or inventory substitutes.</p>
               </div>
               <select id="gemini-model-select" class="border rounded-lg px-2 py-1 text-xs font-semibold bg-slate-50">
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Clinical & Vision)</option>
-                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Fast Enrichment)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Clinical & Vision)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Enrichment)</option>
               </select>
             </div>
             <div id="clinical-chat-box" class="flex-1 overflow-y-auto space-y-3 p-3 bg-slate-50 rounded-lg text-xs custom-scroll">
               <div class="bg-white p-3 rounded-lg border shadow-sm">
-                <strong>Gemini 2.5 Flash Pharmacist:</strong> Namaste! I use the official <code>@google/genai</code> SDK (free-tier optimized) with live access to your Royal Pharmacy inventory and CDSCO/pharmacology knowledge. How can I assist you today?
+                <strong>Gemini 4 Hydrogen Pharmacist:</strong> Namaste! I use the official <code>@google/genai</code> SDK (free-tier optimized) with live access to your Royal Pharmacy inventory and CDSCO/pharmacology knowledge. How can I assist you today?
               </div>
             </div>
             <div class="mt-3 flex gap-2">
-              <input id="clinical-chat-input" onkeydown="if(event.key==='Enter')sendClinicalChat()" placeholder="Ask Gemini 2.5 Flash (e.g. 'Is Azithromycin safe with Warfarin? Which substitutes do we have in stock?')..." class="flex-1 border rounded-lg px-3 py-2 text-xs" />
+              <input id="clinical-chat-input" onkeydown="if(event.key==='Enter')sendClinicalChat()" placeholder="Ask Gemini 4 Hydrogen (e.g. 'Is Azithromycin safe with Warfarin? Which substitutes do we have in stock?')..." class="flex-1 border rounded-lg px-3 py-2 text-xs" />
               <button onclick="sendClinicalChat()" id="btn-clinical-send" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Ask Gemini AI</button>
             </div>
           </div>
@@ -645,10 +645,10 @@
         </div>
       </section>
 
-      <!-- TAB 11: SETTINGS & GEMINI 2.5 FREE-TIER CONFIG -->
+      <!-- TAB 11: SETTINGS & GEMINI 4 FREE-TIER CONFIG -->
       <section id="tab-settings" class="tab-content hidden space-y-6">
         <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-2xl space-y-4 text-xs">
-          <h3 class="font-bold text-base text-slate-800">Pharmacy Profile & Gemini 2.5 Free-Tier Configuration</h3>
+          <h3 class="font-bold text-base text-slate-800">Pharmacy Profile & Gemini 4 Free-Tier Configuration</h3>
           <div class="space-y-3">
             <div>
               <label class="font-bold text-slate-600">Pharmacy Name</label>
@@ -669,9 +669,9 @@
               <input id="cfg-upi" class="w-full mt-1 border p-2 rounded-lg" />
             </div>
             <div>
-              <label class="font-bold text-purple-700">Google AI Studio API Key (Official @google/genai SDK — Gemini 2.5 Flash & Flash-Lite)</label>
+              <label class="font-bold text-purple-700">Google AI Studio API Key (Official @google/genai SDK — Gemini 4 Hydrogen & Flash-Lite)</label>
               <input type="password" id="cfg-gemini-key" placeholder="AIzaSy..." class="w-full mt-1 border border-purple-300 p-2 rounded-lg" />
-              <p class="text-[11px] text-slate-400 mt-1">Stored locally in your browser's storage. Powers <code>gemini-2.5-flash</code> (Rx & Barcode Vision, Salt-Level DDI, Clinical Chat) and <code>gemini-2.5-flash-lite</code> (Cache-Through Catalog Enrichment & Autocomplete) on the free tier.</p>
+              <p class="text-[11px] text-slate-400 mt-1">Stored locally in your browser's storage. Powers <code>gemini-4-hydrogen</code> (Rx & Barcode Vision, Salt-Level DDI, Clinical Chat) and <code>gemini-3.5-flash-lite</code> (Cache-Through Catalog Enrichment & Autocomplete) on the free tier.</p>
             </div>
             <button onclick="saveSettings()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold">Save Configuration</button>
           </div>
@@ -689,7 +689,7 @@
           <i class="fa-solid fa-barcode text-sky-400"></i>
           <div>
             <h3 class="font-bold text-sm leading-tight">Inventory Camera Barcode & Label Scanner</h3>
-            <p class="text-[11px] text-slate-300">Auto-detects EAN/UPC/Code-128 barcodes or reads medicine strips via Gemini 2.5 Vision</p>
+            <p class="text-[11px] text-slate-300">Auto-detects EAN/UPC/Code-128 barcodes or reads medicine strips via Gemini 4 Vision</p>
           </div>
         </div>
         <button onclick="closeInventoryCameraScan()" class="text-slate-300 hover:text-white p-1.5 rounded-lg">
@@ -838,8 +838,8 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    const MODEL_NEON = "gemini-2.5-flash";
-    const MODEL_HYDROGEN = "gemini-2.5-flash-lite";
+    const MODEL_NEON = "gemini-4-hydrogen";
+    const MODEL_HYDROGEN = "gemini-3.5-flash-lite";
 
     // --- SEED DATA ---
     const seedInventory = [
@@ -852,35 +852,52 @@
       { id: 7, name: "Ecosprin 75", salt: "Aspirin 75mg", batch: "ECO77", expiry: "2027-12", rack: "R-H2", schedule: "OTC", qty: 95, reorder: 25, ptr: 4.0, mrp: 5.5, gst: 12 }
     ];
 
+    function safeLoadJson(key, fallback, expectArray = false) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (parsed === null || parsed === undefined) return fallback;
+        if (expectArray && !Array.isArray(parsed)) return fallback;
+        if (!expectArray && (typeof parsed !== "object" || Array.isArray(parsed))) return fallback;
+        return parsed;
+      } catch (err) {
+        console.warn(`Resetting corrupted storage key "${key}":`, err);
+        return fallback;
+      }
+    }
+
+    const defaultConfig = {
+      name: "ROYAL PHARMACY",
+      dl: "20B/21B-ROYAL-9921",
+      gstin: "27AABCR9921M1Z5",
+      upi: "royalpharmacy@okaxis",
+      geminiKey: ""
+    };
+
     let state = {
-      config: JSON.parse(localStorage.getItem("rp4_config")) || {
-        name: "ROYAL PHARMACY",
-        dl: "20B/21B-ROYAL-9921",
-        gstin: "27AABCR9921M1Z5",
-        upi: "royalpharmacy@okaxis",
-        geminiKey: ""
-      },
-      inventory: JSON.parse(localStorage.getItem("rp4_inventory")) || seedInventory,
-      invoices: JSON.parse(localStorage.getItem("rp4_invoices")) || [],
-      khata: JSON.parse(localStorage.getItem("rp4_khata")) || [
+      config: { ...defaultConfig, ...safeLoadJson("rp4_config", defaultConfig, false) },
+      inventory: safeLoadJson("rp4_inventory", seedInventory, true),
+      invoices: safeLoadJson("rp4_invoices", [], true),
+      khata: safeLoadJson("rp4_khata", [
         { id: 1, name: "Rajesh Verma", phone: "9811223344", balance: 1450.00 },
         { id: 2, name: "Meena Kumari", phone: "9822334455", balance: 620.00 }
-      ],
-      patients: JSON.parse(localStorage.getItem("rp4_patients")) || [
+      ], true),
+      patients: safeLoadJson("rp4_patients", [
         { id: 1, name: "Rajesh Verma", phone: "9811223344", condition: "Hypertension / Cardiac" },
         { id: 2, name: "Sunita Rao", phone: "9844556677", condition: "Type-2 Diabetes" }
-      ],
-      doctors: JSON.parse(localStorage.getItem("rp4_doctors")) || [
+      ], true),
+      doctors: safeLoadJson("rp4_doctors", [
         { id: 1, name: "Dr. R. Sharma", reg: "MCI-44912", spec: "MD Internal Medicine" },
         { id: 2, name: "Dr. Priya Nair", reg: "MCI-77821", spec: "Pediatrics" }
-      ],
-      suppliers: JSON.parse(localStorage.getItem("rp4_suppliers")) || [
+      ], true),
+      suppliers: safeLoadJson("rp4_suppliers", [
         { id: 1, name: "Apollo MediSolutions", gst: "27AABCA1234C1Z5", phone: "9800112233" },
         { id: 2, name: "Keimed Pharma Hub", gst: "27AAECK9981F1Z2", phone: "9800445566" }
-      ],
-      cashLedger: JSON.parse(localStorage.getItem("rp4_cash")) || [],
-      purchaseOrders: JSON.parse(localStorage.getItem("rp4_pos")) || [],
-      stockEvents: JSON.parse(localStorage.getItem("rp4_stock_events")) || []
+      ], true),
+      cashLedger: safeLoadJson("rp4_cash", [], true),
+      purchaseOrders: safeLoadJson("rp4_pos", [], true),
+      stockEvents: safeLoadJson("rp4_stock_events", [], true)
     };
 
     let posCart = [];
@@ -989,26 +1006,30 @@
     }
 
     function persist() {
-      localStorage.setItem("rp4_config", JSON.stringify(state.config));
-      localStorage.setItem("rp4_inventory", JSON.stringify(state.inventory));
-      localStorage.setItem("rp4_invoices", JSON.stringify(state.invoices));
-      localStorage.setItem("rp4_khata", JSON.stringify(state.khata));
-      localStorage.setItem("rp4_patients", JSON.stringify(state.patients));
-      localStorage.setItem("rp4_doctors", JSON.stringify(state.doctors));
-      localStorage.setItem("rp4_suppliers", JSON.stringify(state.suppliers));
-      localStorage.setItem("rp4_cash", JSON.stringify(state.cashLedger));
-      localStorage.setItem("rp4_pos", JSON.stringify(state.purchaseOrders));
-      localStorage.setItem("rp4_stock_events", JSON.stringify(state.stockEvents || []));
+      try {
+        localStorage.setItem("rp4_config", JSON.stringify(state.config));
+        localStorage.setItem("rp4_inventory", JSON.stringify(state.inventory));
+        localStorage.setItem("rp4_invoices", JSON.stringify(state.invoices));
+        localStorage.setItem("rp4_khata", JSON.stringify(state.khata));
+        localStorage.setItem("rp4_patients", JSON.stringify(state.patients));
+        localStorage.setItem("rp4_doctors", JSON.stringify(state.doctors));
+        localStorage.setItem("rp4_suppliers", JSON.stringify(state.suppliers));
+        localStorage.setItem("rp4_cash", JSON.stringify(state.cashLedger));
+        localStorage.setItem("rp4_pos", JSON.stringify(state.purchaseOrders));
+        localStorage.setItem("rp4_stock_events", JSON.stringify(state.stockEvents || []));
+      } catch (err) {
+        console.error("LocalStorage persist failed:", err);
+      }
       renderAll();
     }
 
     const TAB_TITLES = {
       dashboard: "Executive Dashboard",
       pos: "Point of Sale (POS)",
-      ocr: "Gemini 2.5 Rx Scanner",
+      ocr: "Gemini 4 Rx Scanner",
       inventory: "Inventory & Batches",
       expiry: "Expiry & Shortbook",
-      clinical: "Gemini 2.5 Pharmacist AI",
+      clinical: "Gemini 4 Pharmacist AI",
       patients: "Patients & Doctors CRM",
       khata: "Udhar Khata & Cashbook",
       purchases: "Suppliers & Purchase PO",
@@ -1017,6 +1038,9 @@
     };
 
     function switchTab(tab) {
+      if (tab !== "inventory" && invCameraStream) {
+        closeInventoryCameraScan();
+      }
       document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
       const targetTab = document.getElementById("tab-" + tab);
       if (targetTab) targetTab.classList.remove("hidden");
@@ -1149,7 +1173,7 @@
 
       const ai = await getGenAIClient();
       if (!ai) {
-        throw new Error("Configure your Google AI Studio API Key in Settings to resolve uncached Indian brands with Gemini 2.5 Flash-Lite.");
+        throw new Error("Configure your Google AI Studio API Key in Settings to resolve uncached Indian brands with Gemini 3.5 Flash-Lite.");
       }
 
       const prompt = `You are a Principal Indian Clinical Pharmacologist. Resolve exact Indian retail pharmacy metadata for "${clean}". Provide canonical brand name, exact active generic salts and strengths, manufacturer, dosage form, therapeutic class, HSN code, Indian GST slab (0, 5, 12, or 18), CDSCO schedule (OTC, H, H1, or X), and realistic Indian INR MRP & PTR per strip/unit.`;
@@ -1200,7 +1224,7 @@
         recordStockEvent(enrichedItem.id, enrichedItem.name, enrichedItem.qty, enrichedItem.qty, "AI Catalog Enriched");
         persist();
       }
-      return { item: enrichedItem, source: "gemini_25_flash_lite" };
+      return { item: enrichedItem, source: "gemini_35_flash_lite" };
     }
 
     async function handlePosBrandAutocomplete(val) {
@@ -1283,7 +1307,7 @@
 
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Resolving...`;
-      status.innerHTML = `<span class="text-purple-700 font-semibold">Checking local DB → Gemini 2.5 Flash-Lite...</span>`;
+      status.innerHTML = `<span class="text-purple-700 font-semibold">Checking local DB → Gemini 3.5 Flash-Lite...</span>`;
 
       try {
         const { item, source } = await resolveMedicineWithGemini4(query, true);
@@ -1298,7 +1322,7 @@
         document.getElementById("pos-hydrogen-suggestions").classList.add("hidden");
         status.innerHTML = source === "local_cache"
           ? `<span class="text-emerald-700 font-semibold">✓ Cached match: ${escapeHtml(item.name)}</span>`
-          : `<span class="text-purple-700 font-semibold">✓ Saved & added via 2.5 Flash-Lite: ${escapeHtml(item.name)} (${escapeHtml(item.salt)})</span>`;
+          : `<span class="text-purple-700 font-semibold">✓ Saved & added via 3.5 Flash-Lite: ${escapeHtml(item.name)} (${escapeHtml(item.salt)})</span>`;
         persist();
         renderPosCart();
       } catch (err) {
@@ -1317,10 +1341,10 @@
       if (!query) return alert("Enter a Brand Name first (e.g. Telma-H, Augmentin 625 Duo)!");
 
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Resolving with 2.5...`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Resolving with AI...`;
       feedback.className = "text-xs p-2.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200";
       feedback.classList.remove("hidden");
-      feedback.innerText = `Checking local catalog & resolving "${query}" via Gemini 2.5 Flash-Lite...`;
+      feedback.innerText = `Checking local catalog & resolving "${query}" via Gemini 3.5 Flash-Lite...`;
 
       try {
         const { item, source } = await resolveMedicineWithGemini4(query, false);
@@ -1334,7 +1358,7 @@
         if (!document.getElementById("inv-rack").value) document.getElementById("inv-rack").value = "R-A1";
         if (!document.getElementById("inv-qty").value) document.getElementById("inv-qty").value = "10";
         feedback.className = "text-xs p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200";
-        feedback.innerHTML = `<strong>${source === "local_cache" ? "Matched Cache" : "Gemini 2.5 Flash-Lite Resolved"}:</strong> ${escapeHtml(item.name)} → Salts: <em>${escapeHtml(item.salt)}</em> • Sch ${escapeHtml(item.schedule)} • GST ${item.gst}%`;
+        feedback.innerHTML = `<strong>${source === "local_cache" ? "Matched Cache" : "Gemini 3.5 Flash-Lite Resolved"}:</strong> ${escapeHtml(item.name)} → Salts: <em>${escapeHtml(item.salt)}</em> • Sch ${escapeHtml(item.schedule)} • GST ${item.gst}%`;
       } catch (err) {
         feedback.className = "text-xs p-2.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200";
         feedback.innerText = mapGeminiErrorMessage(err);
@@ -1373,9 +1397,12 @@
         });
         if (res.text) return { model: selectedModel, text: res.text };
       } catch (err) {
-        if (selectedModel !== MODEL_NEON) {
-          const fallback = await ai.models.generateContent({ model: MODEL_NEON, contents: parts });
-          if (fallback.text) return { model: MODEL_NEON, text: fallback.text };
+        const fallbackModel = selectedModel === MODEL_NEON ? MODEL_HYDROGEN : MODEL_NEON;
+        try {
+          const fallback = await ai.models.generateContent({ model: fallbackModel, contents: parts });
+          if (fallback.text) return { model: fallbackModel, text: fallback.text };
+        } catch (fallbackErr) {
+          throw new Error(mapGeminiErrorMessage(fallbackErr));
         }
         throw new Error(mapGeminiErrorMessage(err));
       }
@@ -1403,7 +1430,7 @@
         return alert("Upload a prescription image or enter prescription text first!");
       }
 
-      outBox.innerHTML = `<div class="text-purple-700 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Gemini 2.5 Flash extracting medicines & resolving active generic salts...</div>`;
+      outBox.innerHTML = `<div class="text-purple-700 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Gemini 4 Hydrogen extracting medicines & resolving active generic salts...</div>`;
 
       lastExtractedRxItems = [];
       const unmatchedEntries = [];
@@ -1443,7 +1470,7 @@
           });
 
           const parsed = JSON.parse(aiRes.text);
-          clinicalSummary = parsed.clinicalSummary || "Extracted prescription lines with Gemini 2.5 Flash.";
+          clinicalSummary = parsed.clinicalSummary || "Extracted prescription lines with Gemini 4 Hydrogen.";
           const rxLines = parsed.prescribedItems || [];
 
           for (const line of rxLines) {
@@ -1470,7 +1497,7 @@
       } else {
         engineLabel = sdkError
           ? `Offline Local Matcher (${mapGeminiErrorMessage(sdkError)})`
-          : "Local Salt/Brand Matcher (Add Gemini API Key in Settings for 2.5 Flash Vision)";
+          : "Local Salt/Brand Matcher (Add Gemini API Key in Settings for Gemini 4 Vision)";
         const corpus = rawText.toLowerCase();
         state.inventory.forEach(item => {
           const brandToken = item.name.toLowerCase().split(" ")[0];
@@ -1593,7 +1620,7 @@
       const btn = document.getElementById("btn-pos-ddi-check");
 
       alertBox.classList.remove("hidden");
-      alertText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Extracting generic salts & analyzing interactions with Gemini 2.5 Flash...`;
+      alertText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Extracting generic salts & analyzing interactions with Gemini 4 Hydrogen...`;
       structuredBox.innerHTML = "";
       btn.disabled = true;
 
@@ -1623,8 +1650,8 @@
           lastDdiReport = {
             overallSeverity: localWarnings.length ? localWarnings[0].severity : "None",
             clinicalSummary: localWarnings.length
-              ? `Offline Salt Screen flagged ${localWarnings.length} potential interaction(s). Add API Key in Settings for full Gemini 2.5 Flash DDI analysis.`
-              : `No offline contraindication found among salts (${uniqueSalts.join(", ")}). Add Gemini API Key in Settings for full 2.5 Flash audit.`,
+              ? `Offline Salt Screen flagged ${localWarnings.length} potential interaction(s). Add API Key in Settings for full Gemini 4 Hydrogen DDI analysis.`
+              : `No offline contraindication found among salts (${uniqueSalts.join(", ")}). Add Gemini API Key in Settings for full Gemini 4 Hydrogen audit.`,
             interactions: localWarnings
           };
           renderDdiStructuredReport(uniqueSalts, lastDdiReport);
@@ -1786,9 +1813,13 @@ Identify every clinically significant interaction among these salts, severity (C
         qrWrap.classList.remove("hidden");
         const qrDiv = document.getElementById("pos-qrcode");
         qrDiv.innerHTML = "";
-        const uri = `upi://pay?pa=${state.config.upi}&pn=${encodeURIComponent(state.config.name)}&am=${net.toFixed(2)}&cu=INR`;
-        new QRCode(qrDiv, { text: uri, width: 110, height: 110 });
-        document.getElementById("pos-upi-id-label").innerText = `UPI: ${state.config.upi}`;
+        const uri = `upi://pay?pa=${encodeURIComponent(state.config.upi || "")}&pn=${encodeURIComponent(state.config.name || "ROYAL PHARMACY")}&am=${net.toFixed(2)}&cu=INR`;
+        if (typeof window.QRCode !== "undefined") {
+          new window.QRCode(qrDiv, { text: uri, width: 110, height: 110 });
+        } else {
+          qrDiv.innerHTML = `<div class="text-[11px] text-amber-700 p-2 bg-amber-50 rounded border border-amber-200">QR engine offline — pay directly to UPI ID below.</div>`;
+        }
+        document.getElementById("pos-upi-id-label").innerText = `UPI: ${state.config.upi || ""}`;
       } else {
         qrWrap.classList.add("hidden");
       }
@@ -2035,7 +2066,7 @@ Identify every clinically significant interaction among these salts, severity (C
         return;
       }
 
-      // If uncached barcode, capture frame + ask Gemini 2.5 Flash to read box/barcode together
+      // If uncached barcode, capture frame + ask Gemini 4 Hydrogen to read box/barcode together
       await captureAndAnalyzeInventoryFrame(code);
     }
 
@@ -2082,7 +2113,7 @@ Identify every clinically significant interaction among these salts, severity (C
             } catch (_scanErr) {}
           }, 450);
         } else {
-          camStatus.innerText = "Camera active! Native BarcodeDetector unavailable — tap 'Capture & AI Read Label' to extract with Gemini 2.5 Vision.";
+          camStatus.innerText = "Camera active! Native BarcodeDetector unavailable — tap 'Capture & AI Read Label' to extract with Gemini 4 Vision.";
         }
       } catch (err) {
         camStatus.className = "text-xs p-2.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200";
@@ -2124,12 +2155,12 @@ Identify every clinically significant interaction among these salts, severity (C
           return;
         }
         camStatus.className = "text-xs p-2.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200";
-        camStatus.innerText = "Configure your Google AI Studio API Key in Settings to analyze medicine strip/box photos with Gemini 2.5 Flash.";
+        camStatus.innerText = "Configure your Google AI Studio API Key in Settings to analyze medicine strip/box photos with Gemini 4 Hydrogen.";
         return;
       }
 
       camStatus.className = "text-xs p-2.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200";
-      camStatus.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Reading barcode, brand, batch & expiry via Gemini 2.5 Flash...`;
+      camStatus.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Reading barcode, brand, batch & expiry via Gemini 4 Hydrogen...`;
 
       try {
         const base64Data = dataUrl.split(",")[1] || dataUrl;
@@ -2155,7 +2186,7 @@ Identify every clinically significant interaction among these salts, severity (C
         });
         const parsed = JSON.parse(res.text);
         if (detectedBarcode && !parsed.barcode) parsed.barcode = detectedBarcode;
-        applyScannedInventoryFields(parsed, "Camera Scan (Gemini 2.5 Flash)");
+        applyScannedInventoryFields(parsed, "Camera Scan (Gemini 4 Hydrogen)");
         closeInventoryCameraScan();
       } catch (err) {
         camStatus.className = "text-xs p-2.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200";
@@ -2263,10 +2294,12 @@ Identify every clinically significant interaction among these salts, severity (C
           csvCell(i.gst)
         ].join(",") + "\n";
       });
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.href = url;
       a.download = "royal_pharmacy_inventory.csv";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function importInventoryCsv(e) {
@@ -2275,31 +2308,39 @@ Identify every clinically significant interaction among these salts, severity (C
       const reader = new FileReader();
       reader.onload = () => {
         const lines = String(reader.result || "").split(/\r?\n/).slice(1);
+        let importedCount = 0;
         lines.forEach(line => {
           if (!line.trim()) return;
           const cols = parseCsvLine(line);
-          if (cols.length >= 9) {
+          if (cols.length >= 9 && cols[0]) {
             const parsedGst = parseInt(cols[9], 10);
-            const importedId = Date.now() + Math.floor(Math.random() * 1000);
-            const importedQty = parseInt(cols[6], 10) || 10;
+            const importedId = Date.now() + Math.floor(Math.random() * 10000) + importedCount;
+            const importedQty = Math.max(0, parseInt(cols[6], 10) || 10);
             state.inventory.push({
               id: importedId,
               name: cols[0],
-              salt: cols[1],
-              batch: cols[2],
-              expiry: cols[3],
-              rack: cols[4],
+              salt: cols[1] || "",
+              batch: cols[2] || "CSV-01",
+              expiry: cols[3] || "2027-12",
+              rack: cols[4] || "R-A1",
               schedule: normalizeSchedule(cols[5]),
               qty: importedQty,
               reorder: 15,
-              ptr: parseFloat(cols[7]) || 50,
-              mrp: parseFloat(cols[8]) || 70,
+              ptr: Math.max(0, parseFloat(cols[7]) || 50),
+              mrp: Math.max(0, parseFloat(cols[8]) || 70),
               gst: Number.isNaN(parsedGst) ? 12 : parsedGst
             });
             recordStockEvent(importedId, cols[0], importedQty, importedQty, "CSV Import");
+            importedCount++;
           }
         });
-        persist();
+        e.target.value = "";
+        if (importedCount > 0) {
+          persist();
+          alert(`Imported ${importedCount} batch(es) from CSV.`);
+        } else {
+          alert("No valid rows found in CSV. Expected columns: Name,Salt,Batch,Expiry,Rack,Schedule,Qty,PTR,MRP,GST");
+        }
       };
       reader.readAsText(file);
     }
@@ -2328,7 +2369,7 @@ Identify every clinically significant interaction among these salts, severity (C
           matchedMeds.map(m => `• <strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.salt)}) — Stock: <strong>${m.qty} packs</strong> | MRP: ₹${m.mrp} | PTR: ₹${m.ptr} | Rack: ${escapeHtml(m.rack)} | Sch: ${escapeHtml(m.schedule || "OTC")}`).join("<br>") +
           (subs.length > 1 ? `<br><strong>Available Same-Salt Substitutes:</strong> ${subs.map(s => `${escapeHtml(s.name)} (₹${s.mrp})`).join(", ")}` : "");
       }
-      return `<strong>API Key Required for Live Gemini 2.5 Flash Clinical Reasoning:</strong><br>Add your Google AI Studio API key under <em>Store & Gemini AI Config</em> to unlock cloud clinical Q&A and automatic brand lookup for <em>"${escapeHtml(q)}"</em>.`;
+      return `<strong>API Key Required for Live Gemini 4 Hydrogen Clinical Reasoning:</strong><br>Add your Google AI Studio API key under <em>Store & Gemini AI Config</em> to unlock cloud clinical Q&A and automatic brand lookup for <em>"${escapeHtml(q)}"</em>.`;
     }
 
     async function sendClinicalChat() {
@@ -2341,7 +2382,7 @@ Identify every clinically significant interaction among these salts, severity (C
       input.value = "";
 
       const stockContext = state.inventory.slice(0, 25).map(i => `${i.name} (${i.salt}, Qty:${i.qty}, MRP:₹${i.mrp})`).join("; ");
-      const prompt = `You are Gemini 2.5 Flash Clinical Pharmacist AI at Royal Pharmacy.
+      const prompt = `You are Gemini 4 Hydrogen Clinical Pharmacist AI at Royal Pharmacy.
 Live Store Inventory: ${stockContext}
 User Question: ${q}
 Provide an accurate, clinically verified answer with salt-level pharmacology, interactions, CDSCO schedule notes, and matching stock substitutes.`;
@@ -2470,7 +2511,7 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
         id: "PO-" + Math.floor(1000 + Math.random() * 9000),
         date: new Date().toLocaleDateString(),
         supplier: state.suppliers[0]?.name || "Primary Distributor",
-        items: lowItems.map(i => `${i.name} (${i.reorder * 3} strips)`).join(", ")
+        items: lowItems.map(i => `${i.name} (${Math.max(15, (Number(i.reorder) || 15) * 3)} strips)`).join(", ")
       };
       state.purchaseOrders.unshift(po);
       persist();
@@ -2484,14 +2525,16 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
       state.config.upi = document.getElementById("cfg-upi").value.trim();
       state.config.geminiKey = document.getElementById("cfg-gemini-key").value.trim();
       persist();
-      alert("Configuration & Gemini 2.5 Flash settings saved!");
+      alert("Configuration & Gemini 4 Hydrogen settings saved!");
     }
 
     function exportFullBackup() {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8;" }));
       const a = document.createElement("a");
-      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      a.href = url;
       a.download = `royal_pharmacy_v4_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function restoreFullBackup(e) {
@@ -2540,10 +2583,12 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
           csvCell(i.net)
         ].join(",") + "\n";
       });
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.href = url;
       a.download = "GSTR1_RoyalPharmacy.csv";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function globalFilterInventory(q) {
@@ -2567,7 +2612,7 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
           <tr>
             <td colspan="8" class="p-6 text-center bg-purple-50/70">
               <div class="font-bold text-slate-800 mb-1">"${escapeHtml(rawFilter)}" not found in local stock catalog</div>
-              <div class="text-slate-500 mb-3">Resolve active generic salts, GST slab & CDSCO schedule via Gemini 2.5 Flash-Lite and save to local DB automatically.</div>
+              <div class="text-slate-500 mb-3">Resolve active generic salts, GST slab & CDSCO schedule via Gemini 3.5 Flash-Lite and save to local DB automatically.</div>
               <button id="btn-empty-search-ai" data-query="${escapeHtml(rawFilter)}" onclick="enrichAndSaveMissingSearch(this.dataset.query)" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-bold shadow-sm">
                 <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI Resolve & Save "${escapeHtml(rawFilter)}" to DB
               </button>
@@ -2972,17 +3017,17 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
 
     function renderAll() {
       // Header & Settings
-      document.getElementById("store-dl-badge").innerText = "DL: " + state.config.dl;
-      document.getElementById("cfg-name").value = state.config.name;
-      document.getElementById("cfg-dl").value = state.config.dl;
-      document.getElementById("cfg-gstin").value = state.config.gstin;
-      document.getElementById("cfg-upi").value = state.config.upi;
-      document.getElementById("cfg-gemini-key").value = state.config.geminiKey;
+      document.getElementById("store-dl-badge").innerText = "DL: " + (state.config.dl || "");
+      document.getElementById("cfg-name").value = state.config.name || "";
+      document.getElementById("cfg-dl").value = state.config.dl || "";
+      document.getElementById("cfg-gstin").value = state.config.gstin || "";
+      document.getElementById("cfg-upi").value = state.config.upi || "";
+      document.getElementById("cfg-gemini-key").value = state.config.geminiKey || "";
 
       const aiBadge = document.getElementById("ai-status-badge");
       if (aiBadge) {
         aiBadge.innerHTML = (state.config.geminiKey || "").trim()
-          ? `<i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> Gemini 2.5 Flash Active`
+          ? `<i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> Gemini 4 Hydrogen Active`
           : `<i class="fa-solid fa-key text-amber-400 mr-1"></i> Set API Key in Config`;
       }
 
@@ -3329,8 +3374,10 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
     });
 
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && currentStockHistoryMedId !== null) {
-        closeStockHistoryModal();
+      if (e.key === "Escape") {
+        if (currentStockHistoryMedId !== null) closeStockHistoryModal();
+        const camModal = document.getElementById("inv-camera-modal");
+        if (camModal && !camModal.classList.contains("hidden")) closeInventoryCameraScan();
       }
     });
 

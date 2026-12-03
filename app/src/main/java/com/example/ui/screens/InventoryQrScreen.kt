@@ -360,8 +360,9 @@ fun InventoryQrScreen(
           }
 
           // Scanned Medicine Details Card with RACK LOCATION
-          if (scannedMedicine != null) {
-            val med = scannedMedicine!!
+          val scannedMed = scannedMedicine
+          if (scannedMed != null) {
+            val med = scannedMed
             item {
               Card(
                 shape = RoundedCornerShape(14.dp),
@@ -558,8 +559,9 @@ fun InventoryQrScreen(
             }
           }
 
-          if (selectedMedicineForQr != null) {
-            val med = selectedMedicineForQr!!
+          val qrMed = selectedMedicineForQr
+          if (qrMed != null) {
+            val med = qrMed
             // Live Sticker / QR Label Preview (Thermal & Sheet standard)
             item {
               val qrPayload = remember(med) { MedicineQrPayload.fromMedicine(med).toJsonString() }
@@ -701,8 +703,9 @@ fun InventoryQrScreen(
     }
 
     // Quick Edit Rack Location Dialog
-    if (showEditRackDialog && medicineToEditRack != null) {
-      val med = medicineToEditRack!!
+    val editRackMed = medicineToEditRack
+    if (showEditRackDialog && editRackMed != null) {
+      val med = editRackMed
       val rackPresetOptions = listOf(
         "Rack A-1", "Rack A-2", "Rack A-3",
         "Rack B-1", "Rack B-2", "Rack B-3",

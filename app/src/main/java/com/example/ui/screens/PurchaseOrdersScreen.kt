@@ -771,21 +771,22 @@ fun PurchaseOrdersScreen(
   }
 
   // Receive Goods (GRN) Dialog
-  if (poToReceive != null) {
-    var supplierInvoiceNoInput by remember { mutableStateOf("INV-SUP-${(1000..9999).random()}") }
+  val activePo = poToReceive
+  if (activePo != null) {
+    var supplierInvoiceNoInput by remember(activePo.id) { mutableStateOf("INV-SUP-${(1000..9999).random()}") }
 
     AlertDialog(
       onDismissRequest = { poToReceive = null },
       title = {
-        Text("Goods Receipt Note (GRN) - ${poToReceive!!.poNumber}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("Goods Receipt Note (GRN) - ${activePo.poNumber}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
       },
       text = {
         Column(
           modifier = Modifier.fillMaxWidth(),
           verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-          Text("Supplier: ${poToReceive!!.supplierName}", fontSize = 12.sp, color = TextDark)
-          Text("Ordered Items:\n${poToReceive!!.itemsJson}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = TextMuted)
+          Text("Supplier: ${activePo.supplierName}", fontSize = 12.sp, color = TextDark)
+          Text("Ordered Items:\n${activePo.itemsJson}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = TextMuted)
 
           OutlinedTextField(
             value = supplierInvoiceNoInput,
@@ -815,11 +816,11 @@ fun PurchaseOrdersScreen(
         Button(
           onClick = {
             viewModel.recordReceivedStockFromPO(
-              po = poToReceive!!,
+              po = activePo,
               supplierInvoiceNo = supplierInvoiceNoInput,
               itemsToReceive = listOf() // Handled by repository
             )
-            Toast.makeText(context, "Stock received for ${poToReceive!!.poNumber}!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Stock received for ${activePo.poNumber}!", Toast.LENGTH_SHORT).show()
             poToReceive = null
           },
           colors = ButtonDefaults.buttonColors(containerColor = StatusGreen)

@@ -985,6 +985,18 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
   // Local-First Room DB & Firebase Background Synchronization
   val networkMonitor = NetworkMonitor(application)
   val syncManager: FirebaseSyncManager
+  private val viewModelAuthStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { fa ->
+    val user = fa.currentUser
+    if (user != null && !user.email.isNullOrBlank()) {
+      val resolvedName = user.displayName?.takeIf { it.isNotBlank() }
+        ?: user.email?.substringBefore("@")
+        ?: "Pharmacy Owner"
+      currentUserEmail.value = user.email.orEmpty()
+      currentUserName.value = resolvedName
+      isLoggedIn.value = true
+      GoogleDriveSyncService.syncSignedInUser(user.email, resolvedName)
+    }
+  }
 
   init {
     val prefs = application.getSharedPreferences("royal_pharmacy_session", Context.MODE_PRIVATE)
@@ -1014,18 +1026,7 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
     allCategoryThresholds = repository.allCategoryThresholds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     syncManager = FirebaseSyncManager(application, db.pharmacyDao(), networkMonitor, viewModelScope)
     runCatching {
-      Firebase.auth.addAuthStateListener { fa ->
-        val user = fa.currentUser
-        if (user != null && !user.email.isNullOrBlank()) {
-          val resolvedName = user.displayName?.takeIf { it.isNotBlank() }
-            ?: user.email?.substringBefore("@")
-            ?: "Pharmacy Owner"
-          currentUserEmail.value = user.email.orEmpty()
-          currentUserName.value = resolvedName
-          isLoggedIn.value = true
-          GoogleDriveSyncService.syncSignedInUser(user.email, resolvedName)
-        }
-      }
+      Firebase.auth.addAuthStateListener(viewModelAuthStateListener)
     }
     StockAlertNotificationService.initNotificationChannel(application)
     viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -2636,22 +2637,7 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
 
   // --- Expiry Date Calculation Helper ---
   fun calculateDaysToExpiry(expiryDateStr: String): Int {
-    try {
-      val clean = expiryDateStr.trim()
-      val parts = clean.split("/", "-")
-      if (parts.size == 2) {
-        val month = parts[0].toIntOrNull() ?: 12
-        var year = parts[1].toIntOrNull() ?: 2026
-        if (year < 100) year += 2000
-        val cal = java.util.Calendar.getInstance()
-        cal.set(java.util.Calendar.YEAR, year)
-        cal.set(java.util.Calendar.MONTH, month - 1)
-        cal.set(java.util.Calendar.DAY_OF_MONTH, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
-        val diffMs = cal.timeInMillis - System.currentTimeMillis()
-        return (diffMs / (1000 * 60 * 60 * 24)).toInt()
-      }
-    } catch (_: Exception) {}
-    return 999
+    return StockAlertBackgroundService.calculateDaysToExpiry(expiryDateStr)
   }
 
   fun triggerTestExpiryPush() {
@@ -2923,6 +2909,13 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
       )
       scanFeedbackMessage.value = "Transferred $quantity packs of $medicineName to $destLocation"
     }
+  }
+
+  override fun onCleared() {
+    super.onCleared()
+    runCatching { Firebase.auth.removeAuthStateListener(viewModelAuthStateListener) }
+    syncManager.cleanup()
+    networkMonitor.unregister()
   }
 }
 

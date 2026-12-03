@@ -48,7 +48,8 @@ class DrugInteractionService {
 
   companion object {
     private const val TAG = "DrugInteractionSvc"
-    private const val DDI_MODEL = "gemini-2.5-flash"
+    private const val DDI_MODEL = com.example.data.ai.FirebaseAiClient.PRIMARY_MODEL
+    private const val DDI_FALLBACK_MODEL = com.example.data.ai.FirebaseAiClient.FAST_MODEL
   }
 
   private val ddiSchema = Schema.obj(
@@ -75,17 +76,29 @@ class DrugInteractionService {
     )
   )
 
+  private val ddiSystemInstruction by lazy {
+    content {
+      text("You are an expert clinical pharmacologist evaluating salt-level drug-drug and drug-food interactions in India.")
+    }
+  }
+
   private val ddiModel by lazy {
-    Firebase.ai.generativeModel(
+    com.example.data.ai.FirebaseAiClient.createJsonModel(
       modelName = DDI_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.1f
-        responseMimeType = "application/json"
-        responseSchema = ddiSchema
-      },
-      systemInstruction = content {
-        text("You are an expert clinical pharmacologist evaluating salt-level drug-drug and drug-food interactions in India.")
-      }
+      schema = ddiSchema,
+      temperature = 0.1f,
+      maxOutputTokens = 4096,
+      systemInstruction = ddiSystemInstruction
+    )
+  }
+
+  private val ddiFallbackModel by lazy {
+    com.example.data.ai.FirebaseAiClient.createJsonModel(
+      modelName = DDI_FALLBACK_MODEL,
+      schema = ddiSchema,
+      temperature = 0.1f,
+      maxOutputTokens = 4096,
+      systemInstruction = ddiSystemInstruction
     )
   }
 
@@ -531,10 +544,9 @@ class DrugInteractionService {
         Return every clinically relevant pair and actionable pharmacist guidance.
       """.trimIndent()
 
-      val response = withTimeout(60_000L) {
-        ddiModel.generateContent(prompt)
+      val textContent = com.example.data.ai.FirebaseAiClient.runWithFallback(ddiModel, ddiFallbackModel) { model ->
+        com.example.data.ai.FirebaseAiClient.collectStreamText(model, prompt)
       }
-      val textContent = response.text?.trim().orEmpty()
       if (textContent.isBlank()) {
         return@withContext null to "Firebase AI returned empty DDI response"
       }

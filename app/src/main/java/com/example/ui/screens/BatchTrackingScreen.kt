@@ -708,18 +708,19 @@ fun BatchTrackingScreen(
   }
 
   // Adjust Stock Dialog
-  if (batchToEdit != null) {
-    var qtyInput by remember { mutableStateOf("${batchToEdit!!.stockAvailable}") }
-    var rackInput by remember { mutableStateOf(batchToEdit!!.rackLocation) }
+  val editBatch = batchToEdit
+  if (editBatch != null) {
+    var qtyInput by remember(editBatch.medicine.id, editBatch.batchNumber) { mutableStateOf("${editBatch.stockAvailable}") }
+    var rackInput by remember(editBatch.medicine.id, editBatch.batchNumber) { mutableStateOf(editBatch.rackLocation) }
 
     AlertDialog(
       onDismissRequest = { batchToEdit = null },
       title = {
-        Text("Adjust Batch #${batchToEdit!!.batchNumber}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("Adjust Batch #${editBatch.batchNumber}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
       },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          Text("Medicine: ${batchToEdit!!.medicine.name}", fontSize = 12.sp, color = TextMuted)
+          Text("Medicine: ${editBatch.medicine.name}", fontSize = 12.sp, color = TextMuted)
           OutlinedTextField(
             value = qtyInput,
             onValueChange = { qtyInput = it },
@@ -739,14 +740,14 @@ fun BatchTrackingScreen(
       confirmButton = {
         Button(
           onClick = {
-            val newQty = qtyInput.toIntOrNull() ?: batchToEdit!!.stockAvailable
+            val newQty = qtyInput.toIntOrNull() ?: editBatch.stockAvailable
             viewModel.updateMedicine(
-              batchToEdit!!.medicine.copy(
+              editBatch.medicine.copy(
                 stockPacks = newQty,
                 rackLocation = rackInput
               )
             )
-            Toast.makeText(context, "Batch #${batchToEdit!!.batchNumber} updated to $newQty packs", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Batch #${editBatch.batchNumber} updated to $newQty packs", Toast.LENGTH_SHORT).show()
             batchToEdit = null
           },
           colors = ButtonDefaults.buttonColors(containerColor = RoyalNavy)
@@ -762,8 +763,8 @@ fun BatchTrackingScreen(
     )
   }
 
-  if (showQrForBatch != null) {
-    val batch = showQrForBatch!!
+  val batch = showQrForBatch
+  if (batch != null) {
     val qrPayload = remember(batch) {
       com.example.util.MedicineQrPayload(
         id = batch.medicine.id,
@@ -827,8 +828,9 @@ fun BatchTrackingScreen(
   }
 
   // Delete Batch Confirmation Dialog
-  if (batchToDelete != null) {
-    val b = batchToDelete!!
+  val deleteBatchItem = batchToDelete
+  if (deleteBatchItem != null) {
+    val b = deleteBatchItem
     AlertDialog(
       onDismissRequest = { batchToDelete = null },
       title = {
@@ -862,11 +864,12 @@ fun BatchTrackingScreen(
   }
 
   // Return to Distributor & Credit Note Dialog
-  if (batchToReturn != null) {
-    val b = batchToReturn!!
-    var returnQtyInput by remember { mutableStateOf("${b.stockAvailable}") }
-    var supplierInput by remember { mutableStateOf(b.supplierName) }
-    var returnReasonInput by remember { mutableStateOf("Expired Stock Return") }
+  val returnBatchItem = batchToReturn
+  if (returnBatchItem != null) {
+    val b = returnBatchItem
+    var returnQtyInput by remember(b.medicine.id, b.batchNumber) { mutableStateOf("${b.stockAvailable}") }
+    var supplierInput by remember(b.medicine.id, b.batchNumber) { mutableStateOf(b.supplierName) }
+    var returnReasonInput by remember(b.medicine.id, b.batchNumber) { mutableStateOf("Expired Stock Return") }
 
     val qty = returnQtyInput.toIntOrNull() ?: b.stockAvailable
     val totalCredit = qty * b.purchaseRate
@@ -960,8 +963,8 @@ fun BatchTrackingScreen(
   }
 
   // Credit Note Voucher Modal
-  if (generatedCreditNote != null) {
-    val cn = generatedCreditNote!!
+  val cn = generatedCreditNote
+  if (cn != null) {
     AlertDialog(
       onDismissRequest = { generatedCreditNote = null },
       title = {

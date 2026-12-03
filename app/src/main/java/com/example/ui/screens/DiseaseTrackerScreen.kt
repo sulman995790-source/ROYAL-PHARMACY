@@ -204,7 +204,7 @@ fun DiseaseTrackerScreen(
       listOf(
         com.example.data.ai.ChatMessage(
           sender = "gemini",
-          text = "👋 Hello! I am your **Dedicated Gemini 2.5 Flash Clinical Medical Assistant**.\n\n" +
+          text = "👋 Hello! I am your **Dedicated Gemini 4 Hydrogen Clinical Medical Assistant**.\n\n" +
             "I automatically adapt to your patient profile (Pediatric weight-based `mg/kg` syrups/drops/sachets vs. Adult protocols), screen for drug interactions, and check live store inventory. Ask me anything or tap a quick topic above!"
         )
       )
@@ -1051,7 +1051,7 @@ fun DiseaseTrackerScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
                   Spacer(modifier = Modifier.width(6.dp))
-                  Text("Dedicated Gemini 2.5 Flash", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                  Text("Dedicated Gemini 4 Hydrogen", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 Box(
                   modifier = Modifier
@@ -1237,9 +1237,23 @@ fun DiseaseTrackerScreen(
   }
 }
 
-private val trackerFirebaseModel by lazy {
+private val trackerPrimaryModel by lazy {
   runCatching {
-    Firebase.ai.generativeModel("gemini-2.5-flash")
+    com.example.data.ai.FirebaseAiClient.createTextModel(
+      modelName = com.example.data.ai.FirebaseAiClient.PRIMARY_MODEL,
+      temperature = 0.2f,
+      maxOutputTokens = 4096
+    )
+  }.getOrNull()
+}
+
+private val trackerFallbackModel by lazy {
+  runCatching {
+    com.example.data.ai.FirebaseAiClient.createTextModel(
+      modelName = com.example.data.ai.FirebaseAiClient.FAST_MODEL,
+      temperature = 0.2f,
+      maxOutputTokens = 4096
+    )
   }.getOrNull()
 }
 
@@ -1291,21 +1305,23 @@ suspend fun analyzeSymptomsAndTrackDisease(
 
   var rawAiJson: String? = null
 
-  // 1. Try Firebase AI Logic first
+  // 1. Try Firebase AI Logic first (with automatic failover to gemini-3.5-flash-lite)
   try {
-    val model = trackerFirebaseModel
-    if (model != null) {
-      val response = withTimeout(22_000L) {
-        model.generateContent(prompt)
+    val primary = trackerPrimaryModel
+    val fallback = trackerFallbackModel
+    if (primary != null && fallback != null) {
+      val text = com.example.data.ai.FirebaseAiClient.runWithFallback(primary, fallback) { model ->
+        com.example.data.ai.FirebaseAiClient.collectStreamText(model, prompt)
       }
-      val text = response.text?.trim()
-      if (!text.isNullOrBlank()) {
+      if (text.isNotBlank()) {
         rawAiJson = text
       }
     }
   } catch (e: CancellationException) {
     throw e
-  } catch (_: Exception) {}
+  } catch (e: Exception) {
+    android.util.Log.e("DiseaseTracker", "Firebase AI symptom analysis failed; using clinical engine fallback", e)
+  }
 
   if (!rawAiJson.isNullOrBlank()) {
     try {

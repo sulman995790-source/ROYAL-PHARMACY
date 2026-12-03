@@ -72,7 +72,8 @@ data class ExtractedRxItem(
 object GeminiPrescriptionService {
 
   private const val TAG = "GeminiPrescriptionSvc"
-  private const val VISION_MODEL = "gemini-2.5-flash"
+  private const val VISION_MODEL = FirebaseAiClient.PRIMARY_MODEL
+  private const val VISION_FALLBACK_MODEL = FirebaseAiClient.FAST_MODEL
 
   private val textRecognizer by lazy {
     TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -128,24 +129,38 @@ object GeminiPrescriptionService {
   )
 
   private val visionModel by lazy {
-    Firebase.ai.generativeModel(
+    FirebaseAiClient.createJsonModel(
       modelName = VISION_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.15f
-        responseMimeType = "application/json"
-        responseSchema = prescriptionSchema
-      }
+      schema = prescriptionSchema,
+      temperature = 0.15f,
+      maxOutputTokens = 8192
+    )
+  }
+
+  private val visionFallbackModel by lazy {
+    FirebaseAiClient.createJsonModel(
+      modelName = VISION_FALLBACK_MODEL,
+      schema = prescriptionSchema,
+      temperature = 0.15f,
+      maxOutputTokens = 8192
     )
   }
 
   private val quickExtractModel by lazy {
-    Firebase.ai.generativeModel(
+    FirebaseAiClient.createJsonModel(
       modelName = VISION_MODEL,
-      generationConfig = generationConfig {
-        temperature = 0.1f
-        responseMimeType = "application/json"
-        responseSchema = extractedRxSchema
-      }
+      schema = extractedRxSchema,
+      temperature = 0.1f,
+      maxOutputTokens = 4096
+    )
+  }
+
+  private val quickExtractFallbackModel by lazy {
+    FirebaseAiClient.createJsonModel(
+      modelName = VISION_FALLBACK_MODEL,
+      schema = extractedRxSchema,
+      temperature = 0.1f,
+      maxOutputTokens = 4096
     )
   }
 
@@ -208,16 +223,13 @@ object GeminiPrescriptionService {
         matchedBatchId (or omit if unstocked), matchedBrandName, and concise clinicalNote (including active salt composition).
       """.trimIndent()
 
-      val response = withTimeout(60_000L) {
-        quickExtractModel.generateContent(
-          content {
-            image(scaled)
-            text(prompt)
-          }
-        )
+      val rxContent = content {
+        image(scaled)
+        text(prompt)
       }
-
-      val rawText = response.text?.trim().orEmpty()
+      val rawText = FirebaseAiClient.runWithFallback(quickExtractModel, quickExtractFallbackModel) { model ->
+        FirebaseAiClient.collectStreamText(model, rxContent)
+      }
       if (rawText.isBlank()) {
         return@withContext Result.failure(IllegalStateException("Gemini Vision returned empty response"))
       }
@@ -312,16 +324,13 @@ object GeminiPrescriptionService {
         packQty, estimated Indian MRP in INR, bioequivalent generic substitute suggestion, and any safety/DDI warning.
       """.trimIndent()
 
-      val response = withTimeout(60_000L) {
-        visionModel.generateContent(
-          content {
-            image(scaledBitmap)
-            text(prompt)
-          }
-        )
+      val visionContent = content {
+        image(scaledBitmap)
+        text(prompt)
       }
-
-      val text = response.text?.trim().orEmpty()
+      val text = FirebaseAiClient.runWithFallback(visionModel, visionFallbackModel) { model ->
+        FirebaseAiClient.collectStreamText(model, visionContent)
+      }
       if (text.isNotBlank()) {
         val parsed = parseJsonResponse(text, availableInventory)
         if (parsed != null && parsed.medicines.isNotEmpty()) {
