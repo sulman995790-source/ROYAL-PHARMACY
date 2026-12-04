@@ -40,27 +40,17 @@ jobs:
         run: |
           if [ -s "debug.keystore.base64" ]; then
             rm -f debug.keystore
-            base64 --decode debug.keystore.base64 > debug.keystore || base64 -di debug.keystore.base64 > debug.keystore || rm -f debug.keystore
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
+          else
+            echo "ERROR: debug.keystore.base64 is missing! Refusing to generate a random signing key that conflicts with existing installs." >&2
+            exit 1
           fi
-          if [ ! -s "debug.keystore" ]; then
-            rm -f debug.keystore
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          keytool -list -v -keystore debug.keystore -storepass android | grep -E "Alias|SHA1|SHA256" || true
+          keytool -list -v -keystore debug.keystore -storepass android | grep -E "Alias|SHA1|SHA256"
 
-      - name: Ensure google-services.json Exists in CI
+      - name: Verify google-services.json Exists in CI
         run: |
           if [ ! -f "app/google-services.json" ]; then
-            mkdir -p app
-            echo '{"project_info":{"project_number":"844575165623","project_id":"gen-lang-client-0237361589","storage_bucket":"gen-lang-client-0237361589.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:844575165623:android:86156fda64cf18f738d132","android_client_info":{"package_name":"com.aistudio.royalpharmacy.kpvmrx"}},"oauth_client":[{"client_id":"844575165623-jvjaiijj4iecqdn58ta3o8401nko5hg9.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyB8ww3Pqdn8Ntu6WArA20SmM3Ck-0VsMpc"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > app/google-services.json
+            echo "WARNING: app/google-services.json not found; Firebase features will be disabled in this build."
           fi
 
       - name: Inject Gemini 4 API Key from GitHub Secrets

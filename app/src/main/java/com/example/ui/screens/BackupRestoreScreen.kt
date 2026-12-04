@@ -120,14 +120,19 @@ fun BackupRestoreScreen(
   val allPatients by viewModel.allPatients.collectAsState()
   val allSuppliers by viewModel.allSuppliers.collectAsState()
   val allPurchases by viewModel.allPurchases.collectAsState()
+  val quantumPosture by viewModel.quantumSecurityPosture.collectAsState()
 
   var activeTab by remember { mutableStateOf("BACKUP") } // "BACKUP" or "RESTORE"
   var localBackups by remember { mutableStateOf<List<LocalBackupItem>>(emptyList()) }
   var isExporting by remember { mutableStateOf(false) }
   var isRestoring by remember { mutableStateOf(false) }
+  var backupPassphrase by remember { mutableStateOf("") }
+  var pqcSelfTestStatus by remember { mutableStateOf<String?>(null) }
+  var isTestingPqc by remember { mutableStateOf(false) }
 
   // Restore State
   var restoreJsonInput by remember { mutableStateOf("") }
+  var restorePassphrase by remember { mutableStateOf("") }
   var parsedMetadata by remember { mutableStateOf<BackupMetadata?>(null) }
   var cleanOverwriteMode by remember { mutableStateOf(false) }
   var showConfirmRestoreDialog by remember { mutableStateOf(false) }
@@ -139,9 +144,10 @@ fun BackupRestoreScreen(
 
   LaunchedEffect(Unit) {
     refreshLocalBackups()
+    viewModel.refreshQuantumSecurityPosture()
   }
 
-  // File Picker for JSON Restore
+  // File Picker for JSON / RPQ.JSON Restore
   val jsonPickerLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.OpenDocument()
   ) { uri: Uri? ->
@@ -150,13 +156,19 @@ fun BackupRestoreScreen(
         try {
           context.contentResolver.openInputStream(it)?.use { stream ->
             val text = stream.bufferedReader().use { r -> r.readText() }
+            val meta = BackupRestoreManager.parseBackupMetadata(text, context, restorePassphrase)
             withContext(Dispatchers.Main) {
               restoreJsonInput = text
-              parsedMetadata = BackupRestoreManager.parseBackupMetadata(text)
-              if (parsedMetadata != null) {
-                Toast.makeText(context, "Valid backup file loaded (${parsedMetadata?.medicineCount} items)!", Toast.LENGTH_SHORT).show()
+              parsedMetadata = meta
+              if (meta != null) {
+                val toastMsg = if (meta.requiresPassphrase) {
+                  "Encrypted PQC vault loaded! Enter your passphrase below to decrypt."
+                } else {
+                  "Verified backup loaded (${meta.medicineCount} medicines • ${meta.encryptionSummary})"
+                }
+                Toast.makeText(context, toastMsg, Toast.LENGTH_LONG).show()
               } else {
-                Toast.makeText(context, "Warning: Could not parse backup metadata. Please check file format.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Warning: Could not parse backup metadata. Check file or passphrase.", Toast.LENGTH_LONG).show()
               }
             }
           }
@@ -361,7 +373,96 @@ fun BackupRestoreScreen(
             }
           }
 
-          // Main Action: Generate & Share Backup Button
+          // Post-Quantum Cryptography Shield Card
+          item {
+            Card(
+              shape = RoundedCornerShape(14.dp),
+              colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                      Icons.Default.Security,
+                      contentDescription = "Post-Quantum Shield",
+                      tint = Color(0xFF34D399),
+                      modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                      "Post-Quantum Vault Active",
+                      fontSize = 14.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = Color.White
+                    )
+                  }
+                  Box(
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(4.dp))
+                      .background(Color(0xFF065F46))
+                      .padding(horizontal = 8.dp, vertical = 2.dp)
+                  ) {
+                    Text("FIPS 203", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA7F3D0))
+                  }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                  text = "ML-KEM-768 • AES-256-GCM • SHA3-512 • PBKDF2-SHA512 • Strict TLS 1.3",
+                  fontSize = 11.sp,
+                  color = Color(0xFF94A3B8)
+                )
+                val posture = quantumPosture
+                if (posture != null && posture.keyFingerprint.isNotBlank()) {
+                  Spacer(modifier = Modifier.height(6.dp))
+                  Text(
+                    text = "Device Key ID: ${posture.keyFingerprint} (${if (posture.keystoreBacked) "Android Keystore" else "Software Vault"})",
+                    fontSize = 10.sp,
+                    color = Color(0xFF38BDF8),
+                    fontWeight = FontWeight.SemiBold
+                  )
+                }
+                pqcSelfTestStatus?.let { status ->
+                  Spacer(modifier = Modifier.height(6.dp))
+                  Text(
+                    text = status,
+                    fontSize = 11.sp,
+                    color = if (status.contains("PASSED")) Color(0xFF34D399) else Color(0xFFFCA5A5),
+                    fontWeight = FontWeight.Bold
+                  )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                  onClick = {
+                    isTestingPqc = true
+                    viewModel.runQuantumSelfTest { _, msg ->
+                      isTestingPqc = false
+                      pqcSelfTestStatus = msg
+                    }
+                  },
+                  enabled = !isTestingPqc,
+                  shape = RoundedCornerShape(8.dp),
+                  modifier = Modifier.fillMaxWidth().testTag("btn_run_pqc_self_test")
+                ) {
+                  if (isTestingPqc) {
+                    CircularProgressIndicator(color = Color(0xFF34D399), modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Testing ML-KEM-768 & AES-256-GCM...", color = Color.White, fontSize = 12.sp)
+                  } else {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Run Post-Quantum Self-Test", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                  }
+                }
+              }
+            }
+          }
+
+          // Main Action: Generate & Share Post-Quantum Backup Button
           item {
             Card(
               shape = RoundedCornerShape(14.dp),
@@ -370,20 +471,36 @@ fun BackupRestoreScreen(
               modifier = Modifier.fillMaxWidth()
             ) {
               Column(modifier = Modifier.padding(16.dp)) {
-                Text("Generate System Backup (.json)", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text("Generate Post-Quantum Backup (.rpq.json)", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
                 Text(
-                  "Generates a complete, standard JSON snapshot of all inventory batches, purchase orders, customer ledgers, and sales logs.",
+                  "Leave passphrase blank to seal with this device's Keystore ML-KEM-768 key, or set a passphrase (6+ chars) for a portable AES-256-GCM vault compatible with Web ERP & new devices.",
                   fontSize = 11.sp,
                   color = TextMuted,
                   modifier = Modifier.padding(vertical = 6.dp)
+                )
+
+                OutlinedTextField(
+                  value = backupPassphrase,
+                  onValueChange = { backupPassphrase = it },
+                  label = { Text("Optional Vault Passphrase (6+ chars for Web/Cross-Device)") },
+                  placeholder = { Text("Leave blank for Device ML-KEM-768 Lock") },
+                  singleLine = true,
+                  visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                  modifier = Modifier.fillMaxWidth().testTag("input_backup_passphrase"),
+                  shape = RoundedCornerShape(8.dp)
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Button(
                   onClick = {
+                    val trimmed = backupPassphrase.trim()
+                    if (trimmed.isNotEmpty() && trimmed.length < 6) {
+                      Toast.makeText(context, "Passphrase must be at least 6 characters (or leave blank).", Toast.LENGTH_SHORT).show()
+                      return@Button
+                    }
                     isExporting = true
-                    viewModel.exportSystemBackup(context)
+                    viewModel.exportSystemBackup(context, trimmed)
                     scope.launch {
                       kotlinx.coroutines.delay(1000)
                       refreshLocalBackups()
@@ -397,11 +514,15 @@ fun BackupRestoreScreen(
                   if (isExporting) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Generating Encrypted JSON...", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Sealing Post-Quantum Vault...", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                   } else {
                     Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Save & Share Full Backup File", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                      if (backupPassphrase.isNotBlank()) "Seal & Share Portable PQC Backup" else "Seal & Share ML-KEM-768 Backup",
+                      fontSize = 13.sp,
+                      fontWeight = FontWeight.Bold
+                    )
                   }
                 }
               }
@@ -572,10 +693,10 @@ fun BackupRestoreScreen(
                   value = restoreJsonInput,
                   onValueChange = {
                     restoreJsonInput = it
-                    parsedMetadata = BackupRestoreManager.parseBackupMetadata(it)
+                    parsedMetadata = BackupRestoreManager.parseBackupMetadata(it, context, restorePassphrase)
                   },
-                  label = { Text("Raw Backup JSON Payload") },
-                  placeholder = { Text("{\n  \"app\": \"ROYAL PHARMACY ERP\", ...\n}") },
+                  label = { Text("Raw or Encrypted Backup Payload (.rpq.json / .json)") },
+                  placeholder = { Text("{\n  \"format\": \"ROYAL_PHARMACY_PQC_V1\", ...\n}") },
                   modifier = Modifier
                     .fillMaxWidth()
                     .height(130.dp)
@@ -583,6 +704,26 @@ fun BackupRestoreScreen(
                   shape = RoundedCornerShape(8.dp),
                   maxLines = 6
                 )
+
+                if (com.example.security.QuantumCryptoEngine.isEncryptedEnvelope(restoreJsonInput)) {
+                  val envInfo = com.example.security.QuantumCryptoEngine.inspectEnvelope(restoreJsonInput)
+                  if (envInfo?.mode == com.example.security.QuantumCryptoEngine.MODE_PASSPHRASE) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                      value = restorePassphrase,
+                      onValueChange = {
+                        restorePassphrase = it
+                        parsedMetadata = BackupRestoreManager.parseBackupMetadata(restoreJsonInput, context, it)
+                      },
+                      label = { Text("Vault Decryption Passphrase") },
+                      placeholder = { Text("Enter passphrase used during export") },
+                      singleLine = true,
+                      visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                      modifier = Modifier.fillMaxWidth().testTag("input_restore_passphrase"),
+                      shape = RoundedCornerShape(8.dp)
+                    )
+                  }
+                }
               }
             }
           }
@@ -593,8 +734,14 @@ fun BackupRestoreScreen(
             item {
               Card(
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(Color(0xFFA7F3D0))),
+                colors = CardDefaults.cardColors(
+                  containerColor = if (meta.requiresPassphrase) Color(0xFFFEF3C7) else Color(0xFFECFDF5)
+                ),
+                border = CardDefaults.outlinedCardBorder().copy(
+                  brush = androidx.compose.ui.graphics.SolidColor(
+                    if (meta.requiresPassphrase) Color(0xFFFCD34D) else Color(0xFFA7F3D0)
+                  )
+                ),
                 modifier = Modifier.fillMaxWidth()
               ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -604,23 +751,42 @@ fun BackupRestoreScreen(
                     verticalAlignment = Alignment.CenterVertically
                   ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                      Icon(Icons.Default.Security, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(18.dp))
+                      Icon(
+                        Icons.Default.Security,
+                        contentDescription = null,
+                        tint = if (meta.requiresPassphrase) Color(0xFFD97706) else Color(0xFF059669),
+                        modifier = Modifier.size(18.dp)
+                      )
                       Spacer(modifier = Modifier.width(6.dp))
-                      Text("Backup Verified & Ready", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                      Text(
+                        if (meta.requiresPassphrase) "Encrypted Vault — Passphrase Needed" else "Backup Verified & Ready",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (meta.requiresPassphrase) Color(0xFF92400E) else Color(0xFF065F46)
+                      )
                     }
                     Text(meta.formattedDate, fontSize = 10.sp, color = Color(0xFF047857))
                   }
 
-                  Spacer(modifier = Modifier.height(10.dp))
+                  Spacer(modifier = Modifier.height(4.dp))
+                  Text(
+                    "Protection: ${meta.encryptionSummary}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (meta.requiresPassphrase) Color(0xFFB45309) else Color(0xFF047857)
+                  )
 
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                  ) {
-                    Text("📦 ${meta.medicineCount} Medicines", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
-                    Text("🧾 ${meta.salesCount} Sales", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
-                    Text("👥 ${meta.customerCount} Customers", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
-                    Text("🚚 ${meta.supplierCount} Suppliers", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                  if (!meta.requiresPassphrase) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                      Text("📦 ${meta.medicineCount} Medicines", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                      Text("🧾 ${meta.salesCount} Sales", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                      Text("👥 ${meta.customerCount} Customers", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                      Text("🚚 ${meta.supplierCount} Suppliers", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                    }
                   }
                 }
               }
@@ -742,7 +908,7 @@ fun BackupRestoreScreen(
             onClick = {
               showConfirmRestoreDialog = false
               isRestoring = true
-              viewModel.restoreSystemBackup(context, restoreJsonInput, cleanOverwriteMode) { result ->
+              viewModel.restoreSystemBackup(context, restoreJsonInput, cleanOverwriteMode, restorePassphrase) { result ->
                 isRestoring = false
                 if (result.isSuccess) {
                   Toast.makeText(context, "Database Restored: ${result.medicinesRestored} medicines, ${result.salesRestored} sales!", Toast.LENGTH_LONG).show()

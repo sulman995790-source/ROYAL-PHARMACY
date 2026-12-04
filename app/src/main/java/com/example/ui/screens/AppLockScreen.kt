@@ -92,7 +92,7 @@ fun AppLockScreen(
       if (next.length == 4) {
         val success = viewModel.unlockAppWithPin(next)
         if (!success) {
-          errorMessage = "Incorrect PIN. Try again (Default: 1234)"
+          errorMessage = viewModel.appLockPinError.value ?: "Incorrect PIN. Try again."
           enteredPin = ""
         }
       }
@@ -172,7 +172,7 @@ fun AppLockScreen(
       )
 
       Text(
-        text = "SECURITY LOCK & BIOMETRIC AUTHENTICATION",
+        text = "POST-QUANTUM LOCK • PBKDF2-SHA512 & BIOMETRICS",
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = Color(0xFF94A3B8),

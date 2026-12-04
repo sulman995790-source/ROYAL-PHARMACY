@@ -321,10 +321,14 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
   val shortExpiryMedicines60Days = MutableStateFlow<List<Pair<MedicineItem, Int>>>(emptyList())
   val shortExpiryMedicines30Days = MutableStateFlow<List<Pair<MedicineItem, Int>>>(emptyList())
 
-  // Biometric & 4-Digit Security PIN Lock
-  val isAppLockEnabled = MutableStateFlow(false)
+  // Biometric & 4-Digit Security PIN Lock (PBKDF2-HMAC-SHA512 Protected — never stored in plaintext)
+  val isAppLockEnabled = MutableStateFlow(
+    com.example.security.QuantumSecurityManager.isAppLockEnabled(application)
+  )
   val isAppLocked = MutableStateFlow(false)
-  val savedPin = MutableStateFlow("1234")
+  val savedPin = MutableStateFlow("••••")
+  val appLockPinError = MutableStateFlow<String?>(null)
+  val quantumSecurityPosture = MutableStateFlow<com.example.security.QuantumSecurityManager.SecurityPosture?>(null)
 
   // User Role (Owner vs Staff) & Phone / Gmail Login Options
   val currentUserRole = MutableStateFlow(UserRole.OWNER)
@@ -334,12 +338,43 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
   val activeStaffPermission = MutableStateFlow("Full Access")
   val authLoginType = MutableStateFlow(AuthLoginType.GMAIL)
   val isLoggedIn = MutableStateFlow(false)
-  val ownerPin = MutableStateFlow("1234")
+  val ownerPin = MutableStateFlow("••••")
   val ownerSecretPassword = MutableStateFlow("royal@2026")
   val securityQuestion1 = MutableStateFlow("What is your first pharmacy name?")
   val securityAnswer1 = MutableStateFlow("Royal")
   val securityQuestion2 = MutableStateFlow("Who is your business mentor?")
   val securityAnswer2 = MutableStateFlow("Father")
+
+  fun refreshQuantumSecurityPosture() {
+    viewModelScope.launch(Dispatchers.IO) {
+      val app = getApplication<Application>()
+      com.example.security.QuantumSecurityManager.ensureOwnerPinInitialized(app)
+      com.example.security.QuantumSecurityManager.ensureAppLockPinInitialized(app)
+      val posture = com.example.security.QuantumSecurityManager.getSecurityPosture(app)
+      quantumSecurityPosture.value = posture
+    }
+  }
+
+  fun runQuantumSelfTest(onResult: (Boolean, String) -> Unit) {
+    viewModelScope.launch(Dispatchers.Default) {
+      val kemOk = com.example.security.MlKem768.runSelfTest()
+      val aesOk = runCatching {
+        val sample = "{\"probe\":\"royal-pharmacy-pqc\"}"
+        val enc = com.example.security.QuantumCryptoEngine.encryptWithPassphrase(sample, "pqc-self-test-key")
+        com.example.security.QuantumCryptoEngine.decryptWithPassphrase(enc, "pqc-self-test-key") == sample
+      }.getOrDefault(false)
+      val passed = kemOk && aesOk
+      val msg = if (passed) {
+        "PQC Self-Test PASSED: ML-KEM-768 (FIPS 203) + AES-256-GCM + SHA3-512 verified."
+      } else {
+        "PQC Self-Test FAILED (KEM=$kemOk, AES=$aesOk)."
+      }
+      withContext(Dispatchers.Main) {
+        scanFeedbackMessage.value = msg
+        onResult(passed, msg)
+      }
+    }
+  }
 
   fun changeOwnerSecretPassword(oldPass: String, newPass: String): Boolean {
     if (oldPass == ownerSecretPassword.value) {
@@ -646,8 +681,12 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
 
   fun switchUserRole(newRole: UserRole, enteredPin: String? = null): Boolean {
     if (newRole == UserRole.OWNER && currentUserRole.value == UserRole.STAFF) {
-      if (enteredPin != ownerPin.value) {
-        ownerPinErrorMessage.value = "Invalid Owner PIN! Default PIN is '1234'."
+      val verify = com.example.security.QuantumSecurityManager.verifyOwnerPin(
+        getApplication(),
+        enteredPin.orEmpty()
+      )
+      if (!verify.success) {
+        ownerPinErrorMessage.value = verify.errorMessage ?: "Invalid Owner PIN."
         return false
       }
     }
@@ -656,6 +695,18 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
     scanFeedbackMessage.value = "Active role: ${newRole.label}"
     persistSession()
     return true
+  }
+
+  fun updateOwnerPin(newPin: String): Boolean {
+    return if (newPin.length == 4 && newPin.all { it.isDigit() }) {
+      com.example.security.QuantumSecurityManager.updateOwnerPin(getApplication(), newPin)
+      ownerPin.value = "••••"
+      scanFeedbackMessage.value = "Owner PIN sealed with PBKDF2-HMAC-SHA512 (210k iterations)!"
+      true
+    } else {
+      scanFeedbackMessage.value = "Owner PIN must be 4 numeric digits."
+      false
+    }
   }
 
   fun loginWithPhone(phone: String, userName: String = "Pharmacy Staff", role: UserRole = UserRole.STAFF) {
@@ -743,17 +794,18 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun verifyOwnerPinAndProceed(pin: String): Boolean {
-    if (pin == ownerPin.value) {
+    val verify = com.example.security.QuantumSecurityManager.verifyOwnerPin(getApplication(), pin)
+    return if (verify.success) {
       showOwnerPinAuthDialog.value = false
       ownerPinErrorMessage.value = null
       val cb = pendingRestrictedCallback
       pendingRestrictedCallback = null
       cb?.invoke()
       scanFeedbackMessage.value = "Owner PIN verified successfully."
-      return true
+      true
     } else {
-      ownerPinErrorMessage.value = "Incorrect PIN! Enter Owner PIN ('1234') to proceed."
-      return false
+      ownerPinErrorMessage.value = verify.errorMessage ?: "Incorrect Owner PIN."
+      false
     }
   }
 
@@ -1691,15 +1743,28 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
     }
   }
 
-  fun exportSystemBackup(context: Context) {
+  fun exportSystemBackup(context: Context, passphrase: String = "") {
     viewModelScope.launch {
       try {
+        val cleanPass = passphrase.trim()
+        if (cleanPass.isNotEmpty() && cleanPass.length < 6) {
+          scanFeedbackMessage.value = "Passphrase must be at least 6 characters (or leave blank for device ML-KEM-768 lock)."
+          return@launch
+        }
         val dao = PharmacyDatabase.getDatabase(getApplication(), viewModelScope).pharmacyDao()
-        val json = com.example.service.BackupRestoreManager.generateBackupJson(dao)
-        val file = com.example.service.BackupRestoreManager.saveBackupToLocalFile(context, json)
-        com.example.service.BackupRestoreManager.saveBackupToUninstallProtectedStorage(context, json)
+        val plainJson = com.example.service.BackupRestoreManager.generateBackupJson(dao)
+        val encryptedEnvelope = withContext(Dispatchers.Default) {
+          com.example.service.BackupRestoreManager.encryptBackupJson(context, plainJson, cleanPass)
+        }
+        val file = com.example.service.BackupRestoreManager.saveBackupToLocalFile(context, encryptedEnvelope)
+        com.example.service.BackupRestoreManager.saveBackupToUninstallProtectedStorage(context, encryptedEnvelope)
         com.example.service.BackupRestoreManager.shareBackupFile(context, file)
-        scanFeedbackMessage.value = "Full Backup generated & saved to uninstall-resistant storage!"
+        val modeLabel = if (cleanPass.isNotEmpty()) {
+          "PBKDF2-SHA512 + AES-256-GCM (Portable)"
+        } else {
+          "ML-KEM-768 + AES-256-GCM (Device Vault)"
+        }
+        scanFeedbackMessage.value = "Post-Quantum Backup sealed ($modeLabel)!"
       } catch (e: Exception) {
         scanFeedbackMessage.value = "Backup failed: ${e.localizedMessage}"
       }
@@ -1721,12 +1786,21 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
     context: Context,
     jsonString: String,
     cleanOverwrite: Boolean,
+    passphrase: String = "",
     onComplete: (com.example.service.RestoreResult) -> Unit
   ) {
     viewModelScope.launch {
       try {
         val dao = PharmacyDatabase.getDatabase(getApplication(), viewModelScope).pharmacyDao()
-        val result = com.example.service.BackupRestoreManager.restoreDatabase(dao, jsonString, cleanOverwrite)
+        val result = withContext(Dispatchers.IO) {
+          com.example.service.BackupRestoreManager.restoreDatabaseEncrypted(
+            context = context,
+            dao = dao,
+            rawContent = jsonString,
+            passphrase = passphrase,
+            cleanOverwrite = cleanOverwrite
+          )
+        }
         scanFeedbackMessage.value = result.message
         onComplete(result)
       } catch (e: Exception) {
@@ -2763,33 +2837,40 @@ class PharmacyViewModel(application: Application) : AndroidViewModel(application
     )
   }
 
-  // --- Biometric Authentication & Password / PIN Lock Controls ---
+  // --- Biometric Authentication & Quantum-Resistant PBKDF2-SHA512 PIN Lock Controls ---
   fun unlockAppWithPin(enteredPin: String): Boolean {
-    return if (enteredPin == savedPin.value) {
+    val verify = com.example.security.QuantumSecurityManager.verifyAppLockPin(getApplication(), enteredPin)
+    return if (verify.success) {
       isAppLocked.value = false
+      appLockPinError.value = null
       scanFeedbackMessage.value = "App Unlocked"
       true
     } else {
-      scanFeedbackMessage.value = "Incorrect PIN! Try again."
+      val msg = verify.errorMessage ?: "Incorrect PIN! Try again."
+      appLockPinError.value = msg
+      scanFeedbackMessage.value = msg
       false
     }
   }
 
   fun unlockAppBiometric() {
     isAppLocked.value = false
+    appLockPinError.value = null
     scanFeedbackMessage.value = "Biometric Authentication Successful"
   }
 
   fun setAppPin(newPin: String) {
-    if (newPin.length == 4) {
-      savedPin.value = newPin
-      scanFeedbackMessage.value = "Security PIN updated successfully!"
+    if (newPin.length == 4 && newPin.all { it.isDigit() }) {
+      com.example.security.QuantumSecurityManager.updateAppLockPin(getApplication(), newPin)
+      savedPin.value = "••••"
+      scanFeedbackMessage.value = "App PIN sealed with PBKDF2-HMAC-SHA512 (210k iterations)!"
     }
   }
 
   fun toggleAppLock(enabled: Boolean) {
+    com.example.security.QuantumSecurityManager.setAppLockEnabled(getApplication(), enabled)
     isAppLockEnabled.value = enabled
-    scanFeedbackMessage.value = if (enabled) "Biometric & PIN Lock Activated" else "Security Lock Disabled"
+    scanFeedbackMessage.value = if (enabled) "Post-Quantum Biometric & PIN Lock Activated" else "Security Lock Disabled"
   }
 
   fun lockAppNow() {

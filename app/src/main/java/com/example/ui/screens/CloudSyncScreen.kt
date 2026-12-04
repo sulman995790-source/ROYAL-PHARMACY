@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -157,25 +160,40 @@ fun CloudSyncScreen(
   var showFrequencyDialog by remember { mutableStateOf(false) }
   var snapshotToRestore by remember { mutableStateOf<DriveBackupSnapshot?>(null) }
 
+  fun Context.findHostActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+      if (current is Activity) return current
+      current = current.baseContext
+    }
+    return current as? Activity
+  }
+
   suspend fun performDriveGoogleSignIn() {
     isGoogleSigningIn = true
     googleAuthError = null
     try {
-      val webClientId = context.getString(R.string.default_web_client_id)
-      val credentialManager = CredentialManager.create(context)
+      val activityContext = context.findHostActivity() ?: context
+      val webClientId = context.getString(R.string.default_web_client_id).trim()
+      if (webClientId.isBlank()) {
+        googleAuthError = "Google Sign-In is not configured for this build."
+        return
+      }
+      val credentialManager = CredentialManager.create(activityContext)
       val primaryOption = GetSignInWithGoogleOption.Builder(webClientId).build()
       val result = try {
         credentialManager.getCredential(
-          context = context,
+          context = activityContext,
           request = GetCredentialRequest.Builder().addCredentialOption(primaryOption).build()
         )
-      } catch (_: NoCredentialException) {
+      } catch (primaryErr: NoCredentialException) {
+        Log.w("Auth", "Primary Google Sign-In returned NoCredentialException; trying fallback", primaryErr)
         val fallbackOption = GetGoogleIdOption.Builder()
           .setFilterByAuthorizedAccounts(false)
           .setServerClientId(webClientId)
           .build()
         credentialManager.getCredential(
-          context = context,
+          context = activityContext,
           request = GetCredentialRequest.Builder().addCredentialOption(fallbackOption).build()
         )
       }
@@ -194,13 +212,24 @@ fun CloudSyncScreen(
       } else {
         googleAuthError = "Unsupported credential returned from Google Sign-In."
       }
-    } catch (_: GetCredentialCancellationException) {
-      googleAuthError = "Google Sign-In was cancelled."
+    } catch (e: GetCredentialCancellationException) {
+      Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
+      val detail = e.errorMessage?.toString().orEmpty()
+      val looksLikePlayServicesAbort = detail.contains("reauth", ignoreCase = true) ||
+        detail.contains("blocked", ignoreCase = true) ||
+        detail.contains("16", ignoreCase = true) ||
+        detail.contains("10", ignoreCase = true) ||
+        detail.contains("config", ignoreCase = true)
+      if (looksLikePlayServicesAbort) {
+        googleAuthError = "Google Sign-In could not complete ($detail). Ensure a Google account is active on this device."
+      } else {
+        googleAuthError = null
+      }
     } catch (e: GetCredentialException) {
-      Log.w("CloudSyncScreen", "Google Sign-In credential error", e)
+      Log.w("Auth", "Google Sign-In credential error: ${e.message}", e)
       googleAuthError = "Google Sign-In unavailable: ${e.errorMessage ?: "Check Google account on device"}"
     } catch (e: Exception) {
-      Log.e("CloudSyncScreen", "Firebase Google Sign-In error", e)
+      Log.e("Auth", "Firebase Google Sign-In error", e)
       googleAuthError = "Sign-In failed: ${e.localizedMessage ?: "Please try again"}"
     } finally {
       isGoogleSigningIn = false

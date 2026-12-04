@@ -474,12 +474,14 @@ fun RoleManagementScreen(
       title = { Text("Change Owner PIN") },
       text = {
         Column {
-          Text("Current PIN: $ownerPin", fontSize = 12.sp, color = TextMuted)
+          Text("Current PIN: •••• (PBKDF2-SHA512 Protected)", fontSize = 12.sp, color = TextMuted)
           Spacer(modifier = Modifier.height(8.dp))
           OutlinedTextField(
             value = newPin,
-            onValueChange = { if (it.length <= 4) newPin = it },
+            onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) newPin = it },
             label = { Text("Enter New 4-Digit PIN") },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
           )
         }
@@ -487,8 +489,7 @@ fun RoleManagementScreen(
       confirmButton = {
         Button(
           onClick = {
-            if (newPin.length == 4) {
-              viewModel.ownerPin.value = newPin
+            if (viewModel.updateOwnerPin(newPin)) {
               showChangePinDialog = false
             }
           },
@@ -608,23 +609,16 @@ fun RoleManagementScreen(
             value = ownerPinInput,
             onValueChange = { if (it.length <= 4 && it.all { char -> char.isDigit() }) ownerPinInput = it },
             label = { Text("4-Digit Owner PIN") },
-            placeholder = { Text("1234") },
+            placeholder = { Text("••••") },
             singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
           )
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Text("Default PIN is 1234", fontSize = 11.sp, color = TextMuted)
-            TextButton(
-              onClick = { ownerPinInput = "1234" },
-              contentPadding = PaddingValues(0.dp)
-            ) {
-              Text("Use Default (1234)", fontSize = 11.sp, color = RoyalMagenta, fontWeight = FontWeight.Bold)
-            }
-          }
+          Text(
+            "Protected by PBKDF2-HMAC-SHA512 (210k iterations) with brute-force cooldown.",
+            fontSize = 11.sp,
+            color = TextMuted
+          )
           ownerPinError?.let { err ->
             Text(err, color = StatusRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
           }
@@ -634,14 +628,13 @@ fun RoleManagementScreen(
         Button(
           onClick = {
             val success = viewModel.switchUserRole(UserRole.OWNER, ownerPinInput)
-            if (success || ownerPinInput == "1234" || ownerPinInput == ownerPin) {
-              viewModel.currentUserRole.value = UserRole.OWNER
+            if (success) {
               showUnlockOwnerPinDialog = false
               ownerPinError = null
               ownerPinInput = ""
               android.widget.Toast.makeText(context, "Owner Mode Unlocked Successfully!", android.widget.Toast.LENGTH_SHORT).show()
             } else {
-              ownerPinError = "Incorrect Owner PIN! Default PIN is 1234."
+              ownerPinError = viewModel.ownerPinErrorMessage.value ?: "Incorrect Owner PIN."
             }
           },
           colors = ButtonDefaults.buttonColors(containerColor = RoyalNavy)

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -30,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +59,12 @@ import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+  is Activity -> this
+  is ContextWrapper -> baseContext.findActivity()
+  else -> null
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
@@ -72,6 +82,7 @@ fun LoginScreen(
   var otpInput by remember { mutableStateOf("") }
   var selectedLoginRole by remember { mutableStateOf(UserRole.OWNER) }
   var ownerPasswordInput by remember { mutableStateOf("") }
+  var isOwnerPasswordVisible by remember { mutableStateOf(false) }
 
   var showOtpField by remember { mutableStateOf(false) }
   var generatedOtp by remember { mutableStateOf("123456") }
@@ -91,21 +102,27 @@ fun LoginScreen(
     isGoogleSigningIn = true
     googleAuthError = null
     try {
-      val webClientId = context.getString(R.string.default_web_client_id)
-      val credentialManager = CredentialManager.create(context)
+      val activityContext = context.findActivity() ?: context
+      val webClientId = context.getString(R.string.default_web_client_id).trim()
+      if (webClientId.isBlank()) {
+        googleAuthError = "Google Sign-In is not configured for this build."
+        return
+      }
+      val credentialManager = CredentialManager.create(activityContext)
       val primaryOption = GetSignInWithGoogleOption.Builder(webClientId).build()
       val result = try {
         credentialManager.getCredential(
-          context = context,
+          context = activityContext,
           request = GetCredentialRequest.Builder().addCredentialOption(primaryOption).build()
         )
-      } catch (_: NoCredentialException) {
+      } catch (primaryErr: NoCredentialException) {
+        Log.w("Auth", "Primary Google Sign-In returned NoCredentialException; trying fallback", primaryErr)
         val fallbackOption = GetGoogleIdOption.Builder()
           .setFilterByAuthorizedAccounts(false)
           .setServerClientId(webClientId)
           .build()
         credentialManager.getCredential(
-          context = context,
+          context = activityContext,
           request = GetCredentialRequest.Builder().addCredentialOption(fallbackOption).build()
         )
       }
@@ -124,14 +141,26 @@ fun LoginScreen(
       } else {
         googleAuthError = "Unsupported credential returned from Google Sign-In."
       }
-    } catch (_: GetCredentialCancellationException) {
-      googleAuthError = "Google Sign-In was cancelled."
+    } catch (e: GetCredentialCancellationException) {
+      Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
+      val detail = e.errorMessage?.toString().orEmpty()
+      val looksLikePlayServicesAbort = detail.contains("reauth", ignoreCase = true) ||
+        detail.contains("blocked", ignoreCase = true) ||
+        detail.contains("16", ignoreCase = true) ||
+        detail.contains("10", ignoreCase = true) ||
+        detail.contains("config", ignoreCase = true)
+      if (looksLikePlayServicesAbort) {
+        googleAuthError = "Google Sign-In could not complete ($detail). Ensure a Google account is active on this device and this APK uses the matching Firebase build, or sign in with Owner Password / Staff Mode."
+      } else {
+        googleAuthError = null
+        Toast.makeText(context, "Google Sign-In dismissed. Tap again or use Owner Password.", Toast.LENGTH_SHORT).show()
+      }
     } catch (e: GetCredentialException) {
-      Log.w("LoginScreen", "Google Sign-In credential error", e)
-      googleAuthError = "Google Sign-In unavailable: ${e.errorMessage ?: "Check Google account on device"}"
+      Log.w("Auth", "Google Sign-In credential error: ${e.message}", e)
+      googleAuthError = "Google Sign-In unavailable: ${e.errorMessage ?: "Ensure a Google account is signed in on this device."}"
     } catch (e: Exception) {
-      Log.e("LoginScreen", "Firebase Google Sign-In error", e)
-      googleAuthError = "Sign-In failed: ${e.localizedMessage ?: "Please try again"}"
+      Log.e("Auth", "Firebase Google Sign-In error", e)
+      googleAuthError = "Sign-In failed: ${e.localizedMessage ?: "Please try again."}"
     } finally {
       isGoogleSigningIn = false
     }
@@ -141,16 +170,21 @@ fun LoginScreen(
     modifier = modifier
       .fillMaxSize()
       .background(bgThemeColor)
+      .statusBarsPadding()
+      .navigationBarsPadding()
+      .imePadding(),
+    contentAlignment = Alignment.TopCenter
   ) {
     LazyColumn(
       modifier = Modifier
         .fillMaxSize()
-        .padding(24.dp),
+        .widthIn(max = 520.dp),
+      contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center
+      verticalArrangement = Arrangement.Top
     ) {
       item {
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // App Logo Icon
         Box(
@@ -287,7 +321,19 @@ fun LoginScreen(
                 onValueChange = { ownerPasswordInput = it },
                 label = { Text("Owner Secret Password*") },
                 leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null, tint = RoyalMagenta) },
-                visualTransformation = PasswordVisualTransformation(),
+                trailingIcon = {
+                  IconButton(
+                    onClick = { isOwnerPasswordVisible = !isOwnerPasswordVisible },
+                    modifier = Modifier.testTag("toggle_owner_password_visibility")
+                  ) {
+                    Icon(
+                      imageVector = if (isOwnerPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                      contentDescription = if (isOwnerPasswordVisible) "Hide password" else "Show password",
+                      tint = TextMuted
+                    )
+                  }
+                },
+                visualTransformation = if (isOwnerPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("owner_secret_password_input")
@@ -561,7 +607,7 @@ fun LoginScreen(
             // Primary Action Button
             Button(
               onClick = {
-                if (selectedLoginRole == UserRole.OWNER && ownerPasswordInput != ownerSecretPassword) {
+                if (selectedLoginRole == UserRole.OWNER && ownerPasswordInput.trim() != ownerSecretPassword) {
                   Toast.makeText(context, "Incorrect Owner Secret Password!", Toast.LENGTH_LONG).show()
                 } else if (isSignUpMode && (nameInput.isBlank() || phoneInput.length != 10)) {
                   Toast.makeText(context, "Please fulfill all Sign Up parameters correctly.", Toast.LENGTH_SHORT).show()

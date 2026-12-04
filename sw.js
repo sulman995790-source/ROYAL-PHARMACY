@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royal-pharmacy-v4.6-free';
+const CACHE_NAME = 'royal-pharmacy-v4.7-pqc';
 const ASSETS = [
   './',
   './index.html',

@@ -24,6 +24,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import com.example.security.QuantumCryptoEngine
+import com.example.security.QuantumSecurityManager
+
 data class BackupMetadata(
   val appName: String = "ROYAL PHARMACY ERP",
   val version: String = "2.4.0",
@@ -37,7 +40,10 @@ data class BackupMetadata(
   val supplierCount: Int = 0,
   val purchaseOrderCount: Int = 0,
   val totalStockValue: Double = 0.0,
-  val totalSalesRevenue: Double = 0.0
+  val totalSalesRevenue: Double = 0.0,
+  val isQuantumEncrypted: Boolean = false,
+  val requiresPassphrase: Boolean = false,
+  val encryptionSummary: String = "Plaintext JSON (Legacy)"
 )
 
 data class RestoreResult(
@@ -246,12 +252,63 @@ object BackupRestoreManager {
     return root.toString(2)
   }
 
+  /**
+   * Seals backup JSON in a post-quantum `ROYAL_PHARMACY_PQC_V1` envelope:
+   * - If [passphrase] is provided (>= 6 chars): PBKDF2-HMAC-SHA512 (210k iter) + AES-256-GCM + SHA3-512 seal
+   *   (portable across Android & Web ERP).
+   * - If [passphrase] is blank: NIST FIPS 203 ML-KEM-768 + AES-256-GCM + SHA3-512 seal locked to this
+   *   device's Android Keystore-protected ML-KEM-768 keypair.
+   */
+  fun encryptBackupJson(context: Context, plainJson: String, passphrase: String = ""): String {
+    val isoNow = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+    val cleanPass = passphrase.trim()
+    return if (cleanPass.isNotEmpty()) {
+      QuantumCryptoEngine.encryptWithPassphrase(plainJson, cleanPass, isoNow)
+    } else {
+      val kp = QuantumSecurityManager.getOrCreateDeviceMlKemKeyPair(context)
+      QuantumCryptoEngine.encryptWithMlKem768(
+        plaintext = plainJson,
+        encapsulationKey = kp.encapsulationKey,
+        keyFingerprint = kp.keyFingerprint(),
+        createdAtIso = isoNow
+      )
+    }
+  }
+
+  /**
+   * Transparently decrypts a `ROYAL_PHARMACY_PQC_V1` backup envelope (ML-KEM-768 or Passphrase),
+   * or passes through legacy plaintext JSON backups unchanged.
+   */
+  fun decryptBackupIfNeeded(context: Context, rawContent: String, passphrase: String = ""): String {
+    if (!QuantumCryptoEngine.isEncryptedEnvelope(rawContent)) {
+      return rawContent
+    }
+    val info = QuantumCryptoEngine.inspectEnvelope(rawContent)
+      ?: throw IllegalArgumentException("Malformed Post-Quantum backup envelope.")
+    return when (info.mode) {
+      QuantumCryptoEngine.MODE_PASSPHRASE -> {
+        val cleanPass = passphrase.trim()
+        require(cleanPass.isNotEmpty()) {
+          "This backup is encrypted with a Post-Quantum Passphrase. Please enter your passphrase to decrypt."
+        }
+        QuantumCryptoEngine.decryptWithPassphrase(rawContent, cleanPass)
+      }
+      QuantumCryptoEngine.MODE_MLKEM768_DEVICE -> {
+        val kp = QuantumSecurityManager.getOrCreateDeviceMlKemKeyPair(context)
+        QuantumCryptoEngine.decryptWithMlKem768(rawContent, kp.decapsulationKey)
+      }
+      else -> throw IllegalArgumentException("Unsupported PQC envelope mode: ${info.mode}")
+    }
+  }
+
   fun saveBackupToLocalFile(context: Context, jsonString: String): File {
     val backupDir = File(context.filesDir, "backups")
     if (!backupDir.exists()) backupDir.mkdirs()
 
     val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val file = File(backupDir, "RoyalPharmacy_Backup_$timeStamp.json")
+    val isPqc = QuantumCryptoEngine.isEncryptedEnvelope(jsonString)
+    val ext = if (isPqc) "rpq.json" else "json"
+    val file = File(backupDir, "RoyalPharmacy_Backup_${timeStamp}.$ext")
     FileOutputStream(file).use { out ->
       out.write(jsonString.toByteArray(Charsets.UTF_8))
     }
@@ -286,9 +343,49 @@ object BackupRestoreManager {
     }
   }
 
-  fun parseBackupMetadata(jsonString: String): BackupMetadata? {
+  fun parseBackupMetadata(
+    jsonString: String,
+    context: Context? = null,
+    passphrase: String = ""
+  ): BackupMetadata? {
     return try {
-      val root = JSONObject(jsonString)
+      var effectiveJson = jsonString
+      var isQuantum = false
+      var encSummary = "Plaintext JSON (Legacy)"
+
+      if (QuantumCryptoEngine.isEncryptedEnvelope(jsonString)) {
+        isQuantum = true
+        val info = QuantumCryptoEngine.inspectEnvelope(jsonString)
+        if (info?.mode == QuantumCryptoEngine.MODE_PASSPHRASE) {
+          encSummary = "PBKDF2-SHA512 + AES-256-GCM + SHA3-512"
+          if (passphrase.isBlank()) {
+            return BackupMetadata(
+              appName = "ROYAL PHARMACY ERP (QUANTUM VAULT)",
+              version = "PQC-V1",
+              formattedDate = info.createdAt.ifBlank { "Encrypted Vault" },
+              isQuantumEncrypted = true,
+              requiresPassphrase = true,
+              encryptionSummary = encSummary
+            )
+          }
+          effectiveJson = QuantumCryptoEngine.decryptWithPassphrase(jsonString, passphrase.trim())
+        } else if (info?.mode == QuantumCryptoEngine.MODE_MLKEM768_DEVICE) {
+          encSummary = "ML-KEM-768 (FIPS 203) + AES-256-GCM"
+          if (context == null) {
+            return BackupMetadata(
+              appName = "ROYAL PHARMACY ERP (ML-KEM-768 VAULT)",
+              version = "PQC-V1",
+              formattedDate = info.createdAt.ifBlank { "Device ML-KEM-768 Vault" },
+              isQuantumEncrypted = true,
+              requiresPassphrase = false,
+              encryptionSummary = encSummary
+            )
+          }
+          effectiveJson = decryptBackupIfNeeded(context, jsonString, passphrase)
+        }
+      }
+
+      val root = JSONObject(effectiveJson)
       val appName = root.optString("app", "ROYAL PHARMACY ERP")
       val version = root.optString("version", "2.4.0")
       val ts = root.optLong("timestamp", System.currentTimeMillis())
@@ -315,10 +412,31 @@ object BackupRestoreManager {
         supplierCount = meta?.optInt("supplierCount") ?: (supArray?.length() ?: 0),
         purchaseOrderCount = meta?.optInt("poCount") ?: 0,
         totalStockValue = meta?.optDouble("totalStockValue", 0.0) ?: 0.0,
-        totalSalesRevenue = meta?.optDouble("totalRevenue", 0.0) ?: 0.0
+        totalSalesRevenue = meta?.optDouble("totalRevenue", 0.0) ?: 0.0,
+        isQuantumEncrypted = isQuantum,
+        requiresPassphrase = false,
+        encryptionSummary = encSummary
       )
-    } catch (e: Exception) {
+    } catch (_: Exception) {
       null
+    }
+  }
+
+  suspend fun restoreDatabaseEncrypted(
+    context: Context,
+    dao: PharmacyDao,
+    rawContent: String,
+    passphrase: String = "",
+    cleanOverwrite: Boolean = false
+  ): RestoreResult {
+    return try {
+      val decryptedJson = decryptBackupIfNeeded(context, rawContent, passphrase)
+      restoreDatabase(dao, decryptedJson, cleanOverwrite)
+    } catch (e: Exception) {
+      RestoreResult(
+        isSuccess = false,
+        message = "Decryption failed: ${e.localizedMessage ?: "Wrong passphrase or device key mismatch"}"
+      )
     }
   }
 
@@ -504,7 +622,11 @@ object BackupRestoreManager {
           filePath = f.absolutePath,
           fileSizeFormatted = formattedSize,
           modifiedDate = date,
-          recordCountText = "Encrypted Local JSON Snapshot"
+          recordCountText = if (f.name.endsWith(".rpq.json", ignoreCase = true)) {
+            "Post-Quantum Vault (ML-KEM-768 / AES-256-GCM)"
+          } else {
+            "Local JSON Snapshot"
+          }
         )
       } ?: emptyList()
   }
@@ -512,8 +634,10 @@ object BackupRestoreManager {
   fun saveBackupToUninstallProtectedStorage(context: Context, jsonString: String): String? {
     return try {
       val resolver = context.contentResolver
+      val isPqc = QuantumCryptoEngine.isEncryptedEnvelope(jsonString)
+      val ext = if (isPqc) "rpq.json" else "json"
       val contentValues = android.content.ContentValues().apply {
-        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "RoyalPharmacy_UninstallProtected_Backup_${System.currentTimeMillis()}.json")
+        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "RoyalPharmacy_UninstallProtected_Backup_${System.currentTimeMillis()}.$ext")
         put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
         put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Documents/RoyalPharmacy_Backups")
       }

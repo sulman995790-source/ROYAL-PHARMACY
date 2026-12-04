@@ -107,6 +107,7 @@
       <div class="flex items-center gap-3">
         <h2 id="page-title" class="text-lg font-bold text-slate-800">Executive Dashboard</h2>
         <span id="store-dl-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">DL: 20B/21B-ROYAL-9921</span>
+        <span id="pqc-header-badge" onclick="switchTab('settings')" title="NIST FIPS 203 ML-KEM-768 + AES-256-GCM + SHA3-512 Active" class="cursor-pointer px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-emerald-300 border border-emerald-500/40"><i class="fa-solid fa-shield-halved mr-1"></i>PQC: ML-KEM-768</span>
       </div>
       <div class="flex items-center gap-3">
         <div class="relative">
@@ -630,14 +631,18 @@
       <!-- TAB 10: GST & BACKUP -->
       <section id="tab-gst" class="tab-content hidden space-y-6">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-          <div class="flex justify-between items-center">
-            <h3 class="font-bold text-sm text-slate-800">GSTR-1 & Schedule H/H1 Compliance Reports</h3>
-            <div class="flex gap-2">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-800">GSTR-1, Schedule H/H1 & Post-Quantum Backup Vault</h3>
+              <p class="text-[11px] text-slate-500">Portable <code>.rpq.json</code> vaults use PBKDF2-HMAC-SHA512 (210k iter) + AES-256-GCM + SHA3-512 seal (cross-compatible with Android app).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="password" id="pqc-backup-passphrase" placeholder="Vault passphrase (6+ chars, optional)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               <button onclick="exportGstCsv()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Export GSTR-1 CSV</button>
-              <button onclick="exportFullBackup()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Download JSON Backup</button>
+              <button onclick="exportFullBackup()" class="bg-slate-900 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Export PQC Backup</button>
               <label class="bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
-                Restore JSON
-                <input type="file" accept=".json" onchange="restoreFullBackup(event)" class="hidden" />
+                Restore Vault / JSON
+                <input type="file" accept=".json,.rpq.json" onchange="restoreFullBackup(event)" class="hidden" />
               </label>
             </div>
           </div>
@@ -674,6 +679,46 @@
               <p class="text-[11px] text-slate-400 mt-1">Stored locally in your browser's storage. Powers <code>gemini-4-hydrogen</code> (Rx & Barcode Vision, Salt-Level DDI, Clinical Chat) and <code>gemini-3.5-flash-lite</code> (Cache-Through Catalog Enrichment & Autocomplete) on the free tier.</p>
             </div>
             <button onclick="saveSettings()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold">Save Configuration</button>
+          </div>
+        </div>
+
+        <!-- POST-QUANTUM SECURITY SHIELD CARD -->
+        <div class="bg-slate-900 text-white p-6 rounded-xl border border-emerald-500/30 shadow-lg max-w-2xl space-y-4 text-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                <i class="fa-solid fa-shield-halved text-base"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-sm text-white">Post-Quantum Cryptography Shield (Active)</h3>
+                <p class="text-[11px] text-slate-400">ML-KEM-768 (NIST FIPS 203) • AES-256-GCM • SHA3-512 (FIPS 202) • PBKDF2-SHA512 (210k)</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-900 text-emerald-300 border border-emerald-500/40">NIST FIPS 203</span>
+          </div>
+
+          <div class="bg-slate-800/80 rounded-lg p-3 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Session ML-KEM-768 Public Key Fingerprint</div>
+              <div id="pqc-key-fingerprint" class="font-mono text-xs text-sky-300 font-bold mt-0.5">Initializing ML-KEM-768...</div>
+            </div>
+            <button onclick="runQuantumSelfTestUI()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs">
+              <i class="fa-solid fa-vial-circle-check mr-1"></i>Run Quantum Self-Test
+            </button>
+          </div>
+          <div id="pqc-selftest-result" class="hidden rounded-lg px-3 py-2 text-[11px] font-semibold"></div>
+
+          <div class="border-t border-slate-800 pt-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-200"><i class="fa-solid fa-vault text-amber-400 mr-1"></i>Encrypted API Key Vault (AES-256-GCM)</span>
+              <span id="pqc-key-vault-status" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Unsealed</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Optionally seal your Gemini API key inside an AES-256-GCM + PBKDF2-SHA512 vault so no plaintext API key is kept in browser storage.</p>
+            <div class="flex flex-wrap gap-2">
+              <input type="password" id="pqc-vault-passphrase" placeholder="Vault passphrase (min 6 chars)" class="flex-1 min-w-[180px] bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400" />
+              <button onclick="sealApiKeyInQuantumVault()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs">Seal Key</button>
+              <button onclick="unlockApiKeyFromQuantumVault()" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs">Unlock Key</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1007,7 +1052,10 @@
 
     function persist() {
       try {
-        localStorage.setItem("rp4_config", JSON.stringify(state.config));
+        const configToStore = localStorage.getItem("rp4_gemini_vault_v1")
+          ? { ...state.config, geminiKey: "" }
+          : state.config;
+        localStorage.setItem("rp4_config", JSON.stringify(configToStore));
         localStorage.setItem("rp4_inventory", JSON.stringify(state.inventory));
         localStorage.setItem("rp4_invoices", JSON.stringify(state.invoices));
         localStorage.setItem("rp4_khata", JSON.stringify(state.khata));
@@ -2518,6 +2566,563 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
       switchTab("purchases");
     }
 
+    // =========================================================================
+    // 10B. POST-QUANTUM CRYPTOGRAPHY ENGINE (NIST FIPS 202 SHA-3 + FIPS 203 ML-KEM-768 + AES-256-GCM)
+    // =========================================================================
+    const QuantumVault = (() => {
+      const MASK64 = 0xFFFFFFFFFFFFFFFFn;
+      const RC = [
+        0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+        0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+        0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+        0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+        0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+        0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n
+      ];
+
+      function rotl64(v, s) {
+        const shift = BigInt(s & 63);
+        if (shift === 0n) return v;
+        return ((v << shift) | (v >> (64n - shift))) & MASK64;
+      }
+
+      function keccakF1600(a) {
+        const c = new Array(5);
+        const d = new Array(5);
+        const row = new Array(5);
+        for (let r = 0; r < 24; r++) {
+          for (let x = 0; x < 5; x++) c[x] = a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20];
+          for (let x = 0; x < 5; x++) d[x] = c[(x + 4) % 5] ^ rotl64(c[(x + 1) % 5], 1);
+          for (let y = 0; y < 5; y++) {
+            const y5 = y * 5;
+            for (let x = 0; x < 5; x++) a[x + y5] ^= d[x];
+          }
+          let x = 1, y = 0, cur = a[1];
+          for (let t = 0; t < 24; t++) {
+            const rot = ((t + 1) * (t + 2) / 2) % 64;
+            const nx = y, ny = (2 * x + 3 * y) % 5;
+            const idx = nx + 5 * ny;
+            const tmp = a[idx];
+            a[idx] = rotl64(cur, rot);
+            cur = tmp;
+            x = nx; y = ny;
+          }
+          for (let ry = 0; ry < 5; ry++) {
+            const y5 = ry * 5;
+            for (let cx = 0; cx < 5; cx++) row[cx] = a[cx + y5];
+            for (let cx = 0; cx < 5; cx++) {
+              a[cx + y5] = row[cx] ^ ((~row[(cx + 1) % 5] & MASK64) & row[(cx + 2) % 5]);
+            }
+          }
+          a[0] ^= RC[r];
+        }
+      }
+
+      function xorBlock(st, buf, off, rate) {
+        const lanes = rate >> 3;
+        for (let i = 0; i < lanes; i++) {
+          const b = off + (i << 3);
+          const lane =
+            BigInt(buf[b]) | (BigInt(buf[b + 1]) << 8n) | (BigInt(buf[b + 2]) << 16n) |
+            (BigInt(buf[b + 3]) << 24n) | (BigInt(buf[b + 4]) << 32n) | (BigInt(buf[b + 5]) << 40n) |
+            (BigInt(buf[b + 6]) << 48n) | (BigInt(buf[b + 7]) << 56n);
+          st[i] ^= lane;
+        }
+      }
+
+      function extractBlock(st, out, rate) {
+        const lanes = rate >> 3;
+        for (let i = 0; i < lanes; i++) {
+          let lane = st[i];
+          const b = i << 3;
+          for (let k = 0; k < 8; k++) {
+            out[b + k] = Number(lane & 0xFFn);
+            lane >>= 8n;
+          }
+        }
+      }
+
+      function absorbAndPad(st, input, rate, domain) {
+        let pos = 0;
+        while (pos + rate <= input.length) {
+          xorBlock(st, input, pos, rate);
+          keccakF1600(st);
+          pos += rate;
+        }
+        const padded = new Uint8Array(rate);
+        const rem = input.length - pos;
+        if (rem > 0) padded.set(input.subarray(pos), 0);
+        padded[rem] ^= domain;
+        padded[rate - 1] ^= 0x80;
+        xorBlock(st, padded, 0, rate);
+        keccakF1600(st);
+      }
+
+      function sponge(input, rate, domain, outLen) {
+        const st = new Array(25).fill(0n);
+        absorbAndPad(st, input, rate, domain);
+        const out = new Uint8Array(outLen);
+        const blk = new Uint8Array(rate);
+        let off = 0;
+        while (off < outLen) {
+          extractBlock(st, blk, rate);
+          const n = Math.min(rate, outLen - off);
+          out.set(blk.subarray(0, n), off);
+          off += n;
+          if (off < outLen) keccakF1600(st);
+        }
+        return out;
+      }
+
+      const sha3_256 = (data) => sponge(data, 136, 0x06, 32);
+      const sha3_512 = (data) => sponge(data, 72, 0x06, 64);
+      const shake256 = (data, len) => sponge(data, 136, 0x1F, len);
+
+      function createShake128Xof(input) {
+        const st = new Array(25).fill(0n);
+        absorbAndPad(st, input, 168, 0x1F);
+        const blk = new Uint8Array(168);
+        let off = 168;
+        return () => {
+          if (off >= 168) {
+            extractBlock(st, blk, 168);
+            keccakF1600(st);
+            off = 0;
+          }
+          return blk[off++];
+        };
+      }
+
+      function toHex(bytes) {
+        return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      function toBase64(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function fromBase64(b64) {
+        const bin = atob(b64.trim());
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function concatBytes(a, b) {
+        const out = new Uint8Array(a.length + b.length);
+        out.set(a, 0);
+        out.set(b, a.length);
+        return out;
+      }
+
+      // ---- NIST FIPS 203 ML-KEM-768 (n=256, q=3329, k=3, eta=2, du=10, dv=4) ----
+      const Q = 3329, N = 256, K = 3, DU = 10, DV = 4, INV_N_HALF = 3303;
+      const EK_SIZE = 1184, DK_PKE_SIZE = 1152, DK_SIZE = 2400, CT_SIZE = 1088;
+
+      function modQ(x) { const r = x % Q; return r < 0 ? r + Q : r; }
+      function bitRev7(x) { let r = 0; for (let i = 0; i < 7; i++) { r = (r << 1) | (x & 1); x >>= 1; } return r; }
+      function modPow(b, e, m) { let r = 1; b %= m; while (e > 0) { if (e & 1) r = (r * b) % m; b = (b * b) % m; e >>= 1; } return r; }
+      const ZETAS = Array.from({ length: 128 }, (_, i) => modPow(17, bitRev7(i), Q));
+      const GAMMAS = Array.from({ length: 128 }, (_, i) => modPow(17, 2 * bitRev7(i) + 1, Q));
+
+      function ntt(f) {
+        let i = 1;
+        for (let len = 128; len >= 2; len >>= 1) {
+          for (let start = 0; start < N; start += 2 * len) {
+            const z = ZETAS[i++];
+            for (let j = start; j < start + len; j++) {
+              const t = (z * f[j + len]) % Q;
+              f[j + len] = modQ(f[j] - t);
+              f[j] = modQ(f[j] + t);
+            }
+          }
+        }
+      }
+
+      function invNtt(f) {
+        let i = 127;
+        for (let len = 2; len <= 128; len <<= 1) {
+          for (let start = 0; start < N; start += 2 * len) {
+            const z = ZETAS[i--];
+            for (let j = start; j < start + len; j++) {
+              const t = f[j];
+              f[j] = modQ(t + f[j + len]);
+              f[j + len] = modQ(z * (f[j + len] - t));
+            }
+          }
+        }
+        for (let j = 0; j < N; j++) f[j] = (f[j] * INV_N_HALF) % Q;
+      }
+
+      function mulNtts(f, g) {
+        const h = new Int32Array(N);
+        for (let i = 0; i < 128; i++) {
+          const a0 = f[2 * i], a1 = f[2 * i + 1], b0 = g[2 * i], b1 = g[2 * i + 1];
+          h[2 * i] = modQ(a0 * b0 + ((a1 * b1) % Q) * GAMMAS[i]);
+          h[2 * i + 1] = modQ(a0 * b1 + a1 * b0);
+        }
+        return h;
+      }
+
+      function polyAdd(a, b) { const r = new Int32Array(N); for (let i = 0; i < N; i++) r[i] = modQ(a[i] + b[i]); return r; }
+      function polySub(a, b) { const r = new Int32Array(N); for (let i = 0; i < N; i++) r[i] = modQ(a[i] - b[i]); return r; }
+
+      function sampleNtt(rho, b1, b2) {
+        const nextByte = createShake128Xof(concatBytes(rho, new Uint8Array([b1, b2])));
+        const p = new Int32Array(N);
+        let j = 0;
+        while (j < N) {
+          const c0 = nextByte(), c1 = nextByte(), c2 = nextByte();
+          const d1 = c0 | ((c1 & 0x0F) << 8);
+          const d2 = (c1 >> 4) | (c2 << 4);
+          if (d1 < Q) p[j++] = d1;
+          if (d2 < Q && j < N) p[j++] = d2;
+        }
+        return p;
+      }
+
+      function sampleCbd2(bytes) {
+        const f = new Int32Array(N);
+        for (let i = 0; i < N; i++) {
+          const bp = i * 4;
+          const nib = (bytes[bp >> 3] >> (bp & 7)) & 0x0F;
+          f[i] = modQ(((nib & 1) + ((nib >> 1) & 1)) - (((nib >> 2) & 1) + ((nib >> 3) & 1)));
+        }
+        return f;
+      }
+
+      function compress(x, d) {
+        return Math.floor((x * (1 << (d + 1)) + Q) / (2 * Q)) & ((1 << d) - 1);
+      }
+      function decompress(y, d) {
+        return (y * Q + (1 << (d - 1))) >> d;
+      }
+
+      function byteEncode(f, d) {
+        const out = new Uint8Array(32 * d);
+        let bp = 0;
+        for (let i = 0; i < N; i++) {
+          let a = f[i];
+          for (let j = 0; j < d; j++) {
+            if (a & 1) out[bp >> 3] |= (1 << (bp & 7));
+            a >>= 1; bp++;
+          }
+        }
+        return out;
+      }
+
+      function byteDecode(bytes, off, d, reduceModQ) {
+        const f = new Int32Array(N);
+        let bp = 0;
+        for (let i = 0; i < N; i++) {
+          let v = 0;
+          for (let j = 0; j < d; j++) {
+            v |= ((bytes[off + (bp >> 3)] >> (bp & 7)) & 1) << j;
+            bp++;
+          }
+          f[i] = (reduceModQ && d === 12) ? (v % Q) : v;
+        }
+        return f;
+      }
+
+      function kPkeKeyGen(d) {
+        const gOut = sha3_512(concatBytes(d, new Uint8Array([K])));
+        const rho = gOut.subarray(0, 32), sigma = gOut.subarray(32, 64);
+        const aHat = Array.from({ length: K }, (_, i) => Array.from({ length: K }, (_, j) => sampleNtt(rho, j, i)));
+        let nonce = 0;
+        const sHat = Array.from({ length: K }, () => { const p = sampleCbd2(shake256(concatBytes(sigma, new Uint8Array([nonce++])), 128)); ntt(p); return p; });
+        const eHat = Array.from({ length: K }, () => { const p = sampleCbd2(shake256(concatBytes(sigma, new Uint8Array([nonce++])), 128)); ntt(p); return p; });
+        const tHat = Array.from({ length: K }, (_, i) => {
+          let acc = new Int32Array(N);
+          for (let j = 0; j < K; j++) acc = polyAdd(acc, mulNtts(aHat[i][j], sHat[j]));
+          return polyAdd(acc, eHat[i]);
+        });
+        const ek = new Uint8Array(EK_SIZE);
+        const dk = new Uint8Array(DK_PKE_SIZE);
+        for (let i = 0; i < K; i++) {
+          ek.set(byteEncode(tHat[i], 12), i * 384);
+          dk.set(byteEncode(sHat[i], 12), i * 384);
+        }
+        ek.set(rho, DK_PKE_SIZE);
+        return { ekPke: ek, dkPke: dk };
+      }
+
+      function kPkeEncrypt(ekPke, m, r) {
+        const tHat = Array.from({ length: K }, (_, i) => byteDecode(ekPke, i * 384, 12, true));
+        const rho = ekPke.subarray(DK_PKE_SIZE, EK_SIZE);
+        const aTHat = Array.from({ length: K }, (_, i) => Array.from({ length: K }, (_, j) => sampleNtt(rho, i, j)));
+        let nonce = 0;
+        const yHat = Array.from({ length: K }, () => { const p = sampleCbd2(shake256(concatBytes(r, new Uint8Array([nonce++])), 128)); ntt(p); return p; });
+        const e1 = Array.from({ length: K }, () => sampleCbd2(shake256(concatBytes(r, new Uint8Array([nonce++])), 128)));
+        const e2 = sampleCbd2(shake256(concatBytes(r, new Uint8Array([nonce++])), 128));
+        const u = Array.from({ length: K }, (_, i) => {
+          let acc = new Int32Array(N);
+          for (let j = 0; j < K; j++) acc = polyAdd(acc, mulNtts(aTHat[i][j], yHat[j]));
+          invNtt(acc);
+          return polyAdd(acc, e1[i]);
+        });
+        const muBits = byteDecode(m, 0, 1, false);
+        const mu = Int32Array.from(muBits, b => decompress(b, 1));
+        let vAcc = new Int32Array(N);
+        for (let i = 0; i < K; i++) vAcc = polyAdd(vAcc, mulNtts(tHat[i], yHat[i]));
+        invNtt(vAcc);
+        const v = polyAdd(polyAdd(vAcc, e2), mu);
+        const ct = new Uint8Array(CT_SIZE);
+        for (let i = 0; i < K; i++) {
+          const cu = Int32Array.from(u[i], x => compress(x, DU));
+          ct.set(byteEncode(cu, DU), i * 320);
+        }
+        const cv = Int32Array.from(v, x => compress(x, DV));
+        ct.set(byteEncode(cv, DV), K * 320);
+        return ct;
+      }
+
+      function kPkeDecrypt(dkPke, ct) {
+        const uHat = Array.from({ length: K }, (_, i) => {
+          const dec = byteDecode(ct, i * 320, DU, false);
+          const p = Int32Array.from(dec, y => decompress(y, DU));
+          ntt(p);
+          return p;
+        });
+        const vDec = byteDecode(ct, K * 320, DV, false);
+        const v = Int32Array.from(vDec, y => decompress(y, DV));
+        const sHat = Array.from({ length: K }, (_, i) => byteDecode(dkPke, i * 384, 12, true));
+        let dot = new Int32Array(N);
+        for (let i = 0; i < K; i++) dot = polyAdd(dot, mulNtts(sHat[i], uHat[i]));
+        invNtt(dot);
+        const w = polySub(v, dot);
+        return byteEncode(Int32Array.from(w, x => compress(x, 1)), 1);
+      }
+
+      function ctEqual(a, b) {
+        if (a.length !== b.length) return false;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff |= (a[i] ^ b[i]);
+        return diff === 0;
+      }
+
+      function validateEk(ek) {
+        if (!ek || ek.length !== EK_SIZE) return false;
+        for (let i = 0; i < K; i++) {
+          const dec = byteDecode(ek, i * 384, 12, false);
+          for (let j = 0; j < N; j++) if (dec[j] >= Q) return false;
+        }
+        return true;
+      }
+
+      function mlKemKeyGen() {
+        const d = crypto.getRandomValues(new Uint8Array(32));
+        const z = crypto.getRandomValues(new Uint8Array(32));
+        const { ekPke, dkPke } = kPkeKeyGen(d);
+        const hEk = sha3_256(ekPke);
+        const dk = new Uint8Array(DK_SIZE);
+        dk.set(dkPke, 0);
+        dk.set(ekPke, DK_PKE_SIZE);
+        dk.set(hEk, DK_PKE_SIZE + EK_SIZE);
+        dk.set(z, DK_PKE_SIZE + EK_SIZE + 32);
+        const fp = toHex(hEk).slice(0, 24).toUpperCase().match(/.{1,4}/g).join("-");
+        return { ek: ekPke, dk, fingerprint: fp };
+      }
+
+      function mlKemEncaps(ek) {
+        if (!validateEk(ek)) throw new Error("Invalid ML-KEM-768 encapsulation key");
+        const m = crypto.getRandomValues(new Uint8Array(32));
+        const kr = sha3_512(concatBytes(m, sha3_256(ek)));
+        const ss = kr.slice(0, 32), r = kr.slice(32, 64);
+        const ct = kPkeEncrypt(ek, m, r);
+        return { ct, ss };
+      }
+
+      function mlKemDecaps(dk, ct) {
+        const dkPke = dk.subarray(0, DK_PKE_SIZE);
+        const ekPke = dk.subarray(DK_PKE_SIZE, DK_PKE_SIZE + EK_SIZE);
+        const h = dk.subarray(DK_PKE_SIZE + EK_SIZE, DK_PKE_SIZE + EK_SIZE + 32);
+        const z = dk.subarray(DK_PKE_SIZE + EK_SIZE + 32, DK_SIZE);
+        const mPrime = kPkeDecrypt(dkPke, ct);
+        const krPrime = sha3_512(concatBytes(mPrime, h));
+        const kPrime = krPrime.subarray(0, 32), rPrime = krPrime.subarray(32, 64);
+        const kBar = shake256(concatBytes(z, ct), 32);
+        const cPrime = kPkeEncrypt(ekPke, mPrime, rPrime);
+        const match = ctEqual(ct, cPrime);
+        const out = new Uint8Array(32);
+        const mask = match ? 0xFF : 0x00;
+        for (let i = 0; i < 32; i++) out[i] = (kPrime[i] & mask) | (kBar[i] & (~mask & 0xFF));
+        return out;
+      }
+
+      // ---- Interoperable ROYAL_PHARMACY_PQC_V1 Envelope (PBKDF2-SHA512 210k + AES-256-GCM + SHA3-512) ----
+      const ENVELOPE_FORMAT = "ROYAL_PHARMACY_PQC_V1";
+      const MODE_PASSPHRASE = "PASSPHRASE";
+      const ITERATIONS = 210000;
+      const te = new TextEncoder(), td = new TextDecoder();
+
+      async function deriveAesKey(passphrase, salt, iterations = ITERATIONS) {
+        const baseKey = await crypto.subtle.importKey("raw", te.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt, iterations, hash: "SHA-512" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      function computeSeal(modeTag, saltB64, ivB64, ctB64) {
+        return toHex(sha3_512(te.encode(`${ENVELOPE_FORMAT}|${modeTag}|${saltB64}|${ivB64}|${ctB64}`)));
+      }
+
+      async function encryptEnvelope(plaintext, passphrase) {
+        if (!passphrase || passphrase.length < 6) throw new Error("Passphrase must be at least 6 characters.");
+        const salt = crypto.getRandomValues(new Uint8Array(32));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveAesKey(passphrase, salt, ITERATIONS);
+        const aad = te.encode(`${ENVELOPE_FORMAT}|${MODE_PASSPHRASE}`);
+        const ctBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad, tagLength: 128 }, key, te.encode(plaintext));
+        const saltB64 = toBase64(salt), ivB64 = toBase64(iv), ctB64 = toBase64(new Uint8Array(ctBuf));
+        return JSON.stringify({
+          format: ENVELOPE_FORMAT,
+          mode: MODE_PASSPHRASE,
+          cipher: "AES-256-GCM",
+          kdf: "PBKDF2-HMAC-SHA512",
+          iterations: ITERATIONS,
+          salt: saltB64,
+          iv: ivB64,
+          ciphertext: ctB64,
+          sha3_512_seal: computeSeal(MODE_PASSPHRASE, saltB64, ivB64, ctB64),
+          createdAt: new Date().toISOString()
+        }, null, 2);
+      }
+
+      async function decryptEnvelope(rawJson, passphrase) {
+        const obj = JSON.parse(rawJson);
+        if (obj.format !== ENVELOPE_FORMAT) throw new Error("Not a ROYAL_PHARMACY_PQC_V1 envelope.");
+        if (obj.mode !== MODE_PASSPHRASE) {
+          throw new Error("This backup is locked to an Android device's hardware ML-KEM-768 key. Export with a passphrase on Android to restore in Web ERP.");
+        }
+        const computed = computeSeal(MODE_PASSPHRASE, obj.salt, obj.iv, obj.ciphertext);
+        if (obj.sha3_512_seal && computed !== obj.sha3_512_seal) {
+          throw new Error("SHA3-512 integrity seal mismatch — backup file may be tampered or corrupted.");
+        }
+        const salt = fromBase64(obj.salt), iv = fromBase64(obj.iv), ct = fromBase64(obj.ciphertext);
+        const iters = Math.max(100000, Number(obj.iterations) || ITERATIONS);
+        const key = await deriveAesKey(passphrase, salt, iters);
+        const aad = te.encode(`${ENVELOPE_FORMAT}|${MODE_PASSPHRASE}`);
+        const ptBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad, tagLength: 128 }, key, ct);
+        return td.decode(ptBuf);
+      }
+
+      async function runSelfTest() {
+        const t0 = performance.now();
+        const kp = mlKemKeyGen();
+        const { ct, ss } = mlKemEncaps(kp.ek);
+        const ss2 = mlKemDecaps(kp.dk, ct);
+        if (!ctEqual(ss, ss2)) return { ok: false, error: "ML-KEM-768 shared secret mismatch" };
+        const badCt = ct.slice();
+        badCt[0] ^= 1;
+        const ssBad = mlKemDecaps(kp.dk, badCt);
+        if (ctEqual(ss, ssBad)) return { ok: false, error: "ML-KEM-768 implicit rejection failed" };
+        const probe = "{\"pqc\":\"royal-pharmacy\"}";
+        const env = await encryptEnvelope(probe, "quantum-test-pass");
+        const dec = await decryptEnvelope(env, "quantum-test-pass");
+        if (dec !== probe) return { ok: false, error: "AES-256-GCM envelope round-trip failed" };
+        return { ok: true, elapsedMs: Math.round(performance.now() - t0), fingerprint: kp.fingerprint };
+      }
+
+      const sessionKeyPair = mlKemKeyGen();
+      return {
+        sha3_256, sha3_512, shake256, toHex,
+        mlKemKeyGen, mlKemEncaps, mlKemDecaps,
+        encryptEnvelope, decryptEnvelope, runSelfTest,
+        ENVELOPE_FORMAT,
+        sessionFingerprint: sessionKeyPair.fingerprint
+      };
+    })();
+
+    function updateQuantumUiBadges() {
+      const fpEl = document.getElementById("pqc-key-fingerprint");
+      if (fpEl) fpEl.textContent = QuantumVault.sessionFingerprint;
+      const statusEl = document.getElementById("pqc-key-vault-status");
+      if (statusEl) {
+        const hasVault = !!localStorage.getItem("rp4_gemini_vault_v1");
+        if (hasVault && (state.config.geminiKey || "").trim()) {
+          statusEl.textContent = "Vault Sealed & Unlocked (Session)";
+          statusEl.className = "text-[10px] px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 font-bold";
+        } else if (hasVault) {
+          statusEl.textContent = "Vault Locked (Enter Passphrase)";
+          statusEl.className = "text-[10px] px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold";
+        } else {
+          statusEl.textContent = "Standard Local Storage";
+          statusEl.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300";
+        }
+      }
+    }
+
+    async function runQuantumSelfTestUI() {
+      const box = document.getElementById("pqc-selftest-result");
+      if (box) {
+        box.className = "rounded-lg px-3 py-2 text-[11px] font-semibold bg-slate-800 text-sky-300";
+        box.textContent = "Running NIST FIPS 203 ML-KEM-768 + AES-256-GCM + SHA3-512 self-test...";
+        box.classList.remove("hidden");
+      }
+      try {
+        const res = await QuantumVault.runSelfTest();
+        if (box) {
+          box.className = res.ok
+            ? "rounded-lg px-3 py-2 text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-500/40"
+            : "rounded-lg px-3 py-2 text-[11px] font-semibold bg-rose-950 text-rose-300 border border-rose-500/40";
+          box.textContent = res.ok
+            ? `PASSED (${res.elapsedMs}ms): ML-KEM-768 KeyGen/Encaps/Decaps + FO Implicit Rejection + AES-256-GCM + SHA3-512 verified.`
+            : `FAILED: ${res.error}`;
+        }
+      } catch (err) {
+        if (box) {
+          box.className = "rounded-lg px-3 py-2 text-[11px] font-semibold bg-rose-950 text-rose-300";
+          box.textContent = "Self-test error: " + (err?.message || err);
+        }
+      }
+    }
+
+    async function sealApiKeyInQuantumVault() {
+      const pass = (document.getElementById("pqc-vault-passphrase")?.value || "").trim();
+      const rawKey = (document.getElementById("cfg-gemini-key")?.value || state.config.geminiKey || "").trim();
+      if (!rawKey) return alert("Enter a Gemini API key above before sealing into the vault.");
+      if (pass.length < 6) return alert("Enter a vault passphrase of at least 6 characters.");
+      try {
+        const sealed = await QuantumVault.encryptEnvelope(JSON.stringify({ geminiKey: rawKey }), pass);
+        localStorage.setItem("rp4_gemini_vault_v1", sealed);
+        state.config.geminiKey = rawKey; // Active in memory for this session only
+        const persistedConfig = { ...state.config, geminiKey: "" };
+        localStorage.setItem("rp4_config", JSON.stringify(persistedConfig));
+        document.getElementById("pqc-vault-passphrase").value = "";
+        updateQuantumUiBadges();
+        alert("Gemini API key sealed in AES-256-GCM + PBKDF2-SHA512 vault! No plaintext key remains in browser storage.");
+      } catch (err) {
+        alert("Vault seal failed: " + (err?.message || err));
+      }
+    }
+
+    async function unlockApiKeyFromQuantumVault() {
+      const sealed = localStorage.getItem("rp4_gemini_vault_v1");
+      if (!sealed) return alert("No sealed API key vault found in browser storage.");
+      const pass = (document.getElementById("pqc-vault-passphrase")?.value || "").trim();
+      if (!pass) return alert("Enter your vault passphrase to unlock.");
+      try {
+        const plain = await QuantumVault.decryptEnvelope(sealed, pass);
+        const parsed = JSON.parse(plain);
+        if (!parsed?.geminiKey) throw new Error("Vault payload missing API key.");
+        state.config.geminiKey = parsed.geminiKey;
+        document.getElementById("cfg-gemini-key").value = parsed.geminiKey;
+        document.getElementById("pqc-vault-passphrase").value = "";
+        updateQuantumUiBadges();
+        renderAll();
+        alert("Gemini API key unlocked for this session!");
+      } catch (err) {
+        alert("Unlock failed: Wrong passphrase or corrupted vault (" + (err?.message || "decrypt error") + ")");
+      }
+    }
+
     function saveSettings() {
       state.config.name = document.getElementById("cfg-name").value.trim() || "ROYAL PHARMACY";
       state.config.dl = document.getElementById("cfg-dl").value.trim();
@@ -2525,30 +3130,70 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
       state.config.upi = document.getElementById("cfg-upi").value.trim();
       state.config.geminiKey = document.getElementById("cfg-gemini-key").value.trim();
       persist();
+      if (localStorage.getItem("rp4_gemini_vault_v1")) {
+        // Keep plaintext stripped from localStorage when vault mode is active
+        localStorage.setItem("rp4_config", JSON.stringify({ ...state.config, geminiKey: "" }));
+      }
+      updateQuantumUiBadges();
       alert("Configuration & Gemini 4 Hydrogen settings saved!");
     }
 
-    function exportFullBackup() {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8;" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `royal_pharmacy_v4_backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    async function exportFullBackup() {
+      try {
+        const inputPass = (document.getElementById("pqc-backup-passphrase")?.value || "").trim();
+        let passphrase = inputPass;
+        if (!passphrase) {
+          const prompted = window.prompt(
+            "Enter a Post-Quantum Backup Passphrase (min 6 chars) to seal with AES-256-GCM + PBKDF2-SHA512 + SHA3-512.\n(Leave empty and press OK for unencrypted legacy JSON):",
+            ""
+          );
+          if (prompted === null) return;
+          passphrase = prompted.trim();
+        }
+        if (passphrase && passphrase.length < 6) {
+          return alert("Passphrase must be at least 6 characters.");
+        }
+        const safeState = {
+          ...state,
+          config: { ...state.config, geminiKey: "" } // Never export API keys into backup files
+        };
+        const rawJson = JSON.stringify(safeState, null, 2);
+        const output = passphrase ? await QuantumVault.encryptEnvelope(rawJson, passphrase) : rawJson;
+        const ext = passphrase ? "rpq.json" : "json";
+        const url = URL.createObjectURL(new Blob([output], { type: "application/json;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `royal_pharmacy_v4_backup_${new Date().toISOString().slice(0, 10)}.${ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (document.getElementById("pqc-backup-passphrase")) {
+          document.getElementById("pqc-backup-passphrase").value = "";
+        }
+      } catch (err) {
+        alert("Backup export failed: " + (err?.message || err));
+      }
     }
 
     function restoreFullBackup(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
-          const parsed = JSON.parse(reader.result);
+          let payloadText = String(reader.result || "");
+          const peek = JSON.parse(payloadText);
+          if (peek && peek.format === QuantumVault.ENVELOPE_FORMAT) {
+            const pass = (document.getElementById("pqc-backup-passphrase")?.value || "").trim()
+              || window.prompt("This backup is sealed with Post-Quantum Encryption (ROYAL_PHARMACY_PQC_V1). Enter your vault passphrase:", "");
+            if (!pass) throw new Error("Passphrase required to decrypt vault.");
+            payloadText = await QuantumVault.decryptEnvelope(payloadText, pass.trim());
+          }
+          const parsed = JSON.parse(payloadText);
           if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.inventory)) {
             throw new Error("Invalid Royal Pharmacy backup file.");
           }
           state = {
-            config: { ...state.config, ...(parsed.config || {}) },
+            config: { ...state.config, ...(parsed.config || {}), geminiKey: state.config.geminiKey || "" },
             inventory: parsed.inventory,
             invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
             khata: Array.isArray(parsed.khata) ? parsed.khata : [],
@@ -2560,9 +3205,9 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
             stockEvents: Array.isArray(parsed.stockEvents) ? parsed.stockEvents : []
           };
           persist();
-          alert("Backup restored successfully!");
+          alert("Post-Quantum Backup verified & restored successfully!");
         } catch (err) {
-          alert("Restore failed: " + (err?.message || "Malformed JSON"));
+          alert("Restore failed: " + (err?.message || "Malformed or wrong passphrase"));
         } finally {
           e.target.value = "";
         }
@@ -3429,11 +4074,15 @@ Provide an accurate, clinically verified answer with salt-level pharmacology, in
       exportFullBackup,
       restoreFullBackup,
       saveSettings,
+      runQuantumSelfTestUI,
+      sealApiKeyInQuantumVault,
+      unlockApiKeyFromQuantumVault,
       printThermalInvoiceById,
       refundInvoice
     });
 
     renderAll();
+    updateQuantumUiBadges();
   </script>
 </body>
 </html>

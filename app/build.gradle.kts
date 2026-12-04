@@ -17,10 +17,11 @@ android {
     minSdk = 26
     targetSdk = 36
 
-    // Dynamically checks the GitHub environment counter to auto-increment version code with elevated base
-    val githubBuildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 500
-    versionCode = 50000 + githubBuildNumber
-    versionName = "5.0.$githubBuildNumber"
+    // Monotonically increasing versionCode above legacy 50500 so GitHub Actions & AI Studio builds never downgrade
+    val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    val effectiveBuildNumber = if (githubRunNumber != null) 1000 + githubRunNumber else 1000
+    versionCode = 60000 + effectiveBuildNumber
+    versionName = "5.1.${githubRunNumber ?: 0}"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

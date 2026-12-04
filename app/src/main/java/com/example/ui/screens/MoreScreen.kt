@@ -121,7 +121,7 @@ fun MoreScreen(
   val totalBankBal = bankAccounts.sumOf { it.balance }
 
   var showSecurityDialog by remember { mutableStateOf(false) }
-  var pinInput by remember { mutableStateOf(viewModel.savedPin.value) }
+  var pinInput by remember { mutableStateOf("") }
 
   // Security Lock Setup Dialog
   if (showSecurityDialog) {
@@ -137,7 +137,7 @@ fun MoreScreen(
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(
-            text = "Protect pharmacy sales, Udhar ledger, and confidential stock margins with Biometric or 4-digit PIN lock.",
+            text = "Protect pharmacy sales, Udhar ledger, and stock margins with Biometric or PBKDF2-SHA512 4-digit PIN lock.",
             fontSize = 12.sp,
             color = TextMuted
           )
@@ -158,8 +158,10 @@ fun MoreScreen(
           OutlinedTextField(
             value = pinInput,
             onValueChange = { if (it.length <= 4 && it.all { char -> char.isDigit() }) pinInput = it },
-            label = { Text("Set 4-Digit PIN") },
+            label = { Text("Set New 4-Digit PIN") },
+            placeholder = { Text("••••") },
             singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
           )
 
